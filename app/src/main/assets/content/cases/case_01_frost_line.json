@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_01_frost_line",
+  "order": 1,
+  "title": "Линия инея",
+  "subtitle": "Переулок за вокзалом Осло-С",
+  "synopsis": "В тупике у железнодорожных путей найден мужчина без документов. На запястье — свежий ожог от сигареты, в кармане — билет на утренний поезд до Бергена.",
+  "entryNodeId": "n_01_briefing",
+  "insightProcConfig": {
+    "chance": 0.08,
+    "conditionMode": "OR",
+    "minStress": 80,
+    "allowedStages": ["DRINKING", "BINGE"],
+    "minCluesRequired": 1
+  },
+  "npcs": [
+    {
+      "id": "chief_hagen",
+      "displayName": "Гуннар Хаген",
+      "role": "Начальник убойного отдела",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "witness_kiosk",
+      "displayName": "Олав Стрем",
+      "role": "Продавец ночного киоска",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "killer_anon",
+      "displayName": "Скрытый номер",
+      "role": "Неизвестный абонент",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": ["clue_ticket"],
+  "clueCatalog": [
+    {
+      "id": "clue_ticket",
+      "title": "Билет Осло — Берген",
+      "description": "Куплен наличными в 05:40. На обороте карандашом выведена цифра «14».",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "clue_kiosk_alibi",
+      "title": "Протокол допроса киоскёра",
+      "description": "Продавец Олав Стрем подтвердил алиби камерами зала. Убийца был в рабочей куртке без нашивок.",
+      "category": "TESTIMONY"
+    },
+    {
+      "id": "clue_lime_dust",
+      "title": "Известковая крошка",
+      "description": "Экспертиза Эллен: пыль с ботинок жертвы совпадает со старыми складами у реки Акерсельва.",
+      "category": "FORENSIC"
+    },
+    {
+      "id": "clue_locker_14",
+      "title": "Камера хранения №14",
+      "description": "Внутри найден пропуск подрядчика со складов у Акерсельвы и обгоревшая спичка.",
+      "category": "LEAD"
+    },
+    {
+      "id": "clue_anon_sms",
+      "title": "Анонимное SMS",
+      "description": "Убийца следит за ходом дела и знает об ошибочном задержании. Упоминает поезд 06:12.",
+      "category": "LEAD"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c01_ellen_lab",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "senderName": "Эллен",
+      "silhouette": "npc_female",
+      "triggerNodeId": "n_02_alley_inspect",
+      "delayMinutes": 15,
+      "importance": "NORMAL",
+      "text": "Харри, эксперты прогнали пыль с ботинок жертвы. Это известковая крошка со старых складов у Акерсельвы.",
+      "unlockClueIds": ["clue_lime_dust"],
+      "replies": [
+        {
+          "id": "r_thanks",
+          "text": "Понял, проверю склады после смены.",
+          "followUpText": "Только не лезь туда один ночью. Серьёзно.",
+          "effects": { "ellen": 4, "stress": -2 },
+          "logText": "Харри получил от Эллен данные экспертизы по известковой пыли."
+        },
+        {
+          "id": "r_dry",
+          "text": "Ок.",
+          "followUpText": "Как всегда многословен.",
+          "effects": {},
+          "logText": "Харри коротко подтвердил получение экспертизы от Эллен."
+        }
+      ]
+    },
+    {
+      "id": "sms_c01_ivana_check",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "senderName": "Ивана",
+      "silhouette": null,
+      "triggerNodeId": "n_02_alley_inspect",
+      "delayMinutes": 45,
+      "importance": "NORMAL",
+      "text": "Видела новости про вокзал Осло-С. Это твоё дело? Только не пропадай до полуночи.",
+      "unlockClueIds": [],
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": { "ivana": -6, "stress": 4 },
+        "logText": "Харри проигнорировал сообщение Иваны о деле у вокзала."
+      },
+      "replies": [
+        {
+          "id": "r_ivana_calm",
+          "text": "Моё. Постараюсь не задерживаться, напишу позже.",
+          "followUpText": "Договорились. Не забывай есть.",
+          "effects": { "ivana": 4, "stress": -3 },
+          "logText": "Харри успокоил Ивану насчёт нового расследования."
+        },
+        {
+          "id": "r_ivana_busy",
+          "text": "Сейчас не до разговоров, Ивана.",
+          "followUpText": "Поняла.",
+          "effects": { "ivana": -5, "stress": 3 },
+          "logText": "Харри резко оборвал переписку с Иваной из-за дела."
+        }
+      ]
+    },
+    {
+      "id": "sms_c01_anon_taunt",
+      "threadId": "case_01_killer_anon",
+      "senderId": "killer_anon",
+      "senderName": "Скрытый номер",
+      "silhouette": "npc_unknown",
+      "triggerNodeId": "n_03_wrong_arrest",
+      "delayMinutes": 5,
+      "importance": "URGENT",
+      "text": "Вы взяли не того, инспектор. Поезд в 06:12 всё ещё ходит по расписанию.",
+      "unlockClueIds": ["clue_anon_sms"],
+      "replies": [
+        {
+          "id": "r_trace",
+          "text": "Кто это?",
+          "followUpText": "Номер больше не обслуживается.",
+          "effects": { "stress": 8 },
+          "logText": "Убийца прислал насмешливое сообщение после ошибочного задержания."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n_01_briefing",
+      "stageTitle": "Утренний развод",
+      "background": "bg_office_day",
+      "backgroundNight": "bg_office_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "chief_hagen",
+          "emotion": "normal",
+          "text": "Труп в переулке у Осло-С. У нас сорок восемь часов, пока пресса не раздула историю."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Я уже запросила записи с камер вокзала. Поедешь на место сейчас или сначала допросим киоскёра?"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_go_alley",
+          "text": "Осмотреть переулок лично",
+          "effects": { "energy": -10, "stress": 6 },
+          "nextNodeId": "n_02_alley_inspect",
+          "logText": "Харри выехал на место преступления у вокзала Осло-С."
+        },
+        {
+          "id": "ch_interrogate_fast",
+          "text": "Дожать свидетеля в допросной (Бодрость ≥ 40)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 40,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": { "energy": -12, "stress": 8 },
+          "nextNodeId": "n_02_alley_inspect",
+          "failNodeId": "n_03_wrong_arrest",
+          "insightProcNodeId": "n_99_insight_breakthrough",
+          "logText": "Харри провёл жёсткий допрос продавца киоска."
+        }
+      ]
+    },
+    {
+      "id": "n_02_alley_inspect",
+      "stageTitle": "Тупик за путями",
+      "background": "bg_crime_alley",
+      "backgroundNight": "bg_crime_alley",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": ["clue_locker_14"],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Мокрый асфальт смыл кровь, но не след от тяжёлого ботинка. Цифра «14» на билете — номер автоматической ячейки на вокзале."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "В ячейке пропуск подрядчика со складов Акерсельвы. Берём ордер и едем на задержание?"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_arrest_warehouse",
+          "text": "Перекрыть выход со складов Акерсельвы",
+          "effects": { "energy": -14, "stress": 10 },
+          "nextNodeId": "n_04_final_confrontation",
+          "logText": "Харри и Эллен вышли на подрядчика со складов у Акерсельвы."
+        }
+      ]
+    },
+    {
+      "id": "n_03_wrong_arrest",
+      "stageTitle": "Ложный след",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": ["clue_kiosk_alibi"],
+      "updatesClues": [
+        {
+          "clueId": "clue_ticket",
+          "newDescription": "Алиби продавца подтвердилось. Цифра «14» — не номер киоска, а номер камеры хранения.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "witness_kiosk",
+          "emotion": "normal",
+          "text": "Я же говорил, я всю ночь стоял под камерой! А тот тип в серой куртке пошёл к ячейкам хранения."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Чёрт. Потеряли полдня на пустышку. Пока держали киоскёра, настоящий убийца спокойно ушёл."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_recover_trail",
+          "text": "Проверить камеру хранения №14 и нагнать упущенное",
+          "effects": { "reputation": -10, "stress": 12, "energy": -10 },
+          "nextNodeId": "n_04_final_confrontation",
+          "logText": "Ошибочная версия стоила времени; Харри перепроверил камеру хранения №14."
+        }
+      ]
+    },
+    {
+      "id": "n_04_final_confrontation",
+      "stageTitle": "Задержание у Акерсельвы",
+      "background": "bg_oslo_street",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Подозреваемый пытался уйти вдоль обледенелой набережной, но Эллен перерезала ему дорогу к мосту. Наручники щёлкнули ровно до утреннего поезда."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Всё, Харри. Передаём его патрульным — и хоть раз доберись до дома раньше полуночи."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "n_99_insight_breakthrough",
+      "stageTitle": "Вспышка на краю",
+      "background": "bg_apt_binge",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": ["clue_locker_14"],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "В голове шумит, пальцы дрожат, но картинка складывается в один миг: свежий ожог сигаретой, цифра «14» и ночная смена на складах. Киоскёр ни при чём — убийца работает на Акерсельве."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Понятия не имею, как ты это вытащил в таком состоянии, Харри, но ордер сработал. Его взяли."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": { "reputation": 15, "stress": -15 },
+    "insightEffects": { "reputation": 8, "stress": -5 },
+    "archiveSummary": "Дело о теле у Осло-С закрыто. Убийца задержан у старых складов Акерсельвы."
+  }
+}

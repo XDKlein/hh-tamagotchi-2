@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "contentType": "messages_pool",
+  "packId": "core_messages_v1",
+  "packTitle": "Базовый пул переписок Осло",
+  "messages": [
+    {
+      "id": "msg_ivana_onboarding",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 100,
+      "repeatable": false,
+      "cooldownHours": 0,
+      "triggers": {
+        "triggerTag": "ONBOARDING",
+        "allowedSchedules": [
+          {
+            "days": ["WEEKDAY", "WEEKEND"],
+            "timeWindows": ["MORNING", "WORK", "EVENING", "NIGHT"]
+          }
+        ],
+        "alcoholStages": ["SOBER", "DRINKING", "BINGE", "REHAB"]
+      },
+      "text": "Харри, ты опять не спал? Я оставила кофе на плите, но хотя бы поешь нормально до смены.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": { "ivana": -6, "stress": 5 },
+        "logText": "Харри так и не ответил на утреннее сообщение Иваны."
+      },
+      "replies": [
+        {
+          "id": "rep_warm",
+          "text": "Проснулся. Поем, обещаю. Увидимся вечером?",
+          "followUpText": "Хорошо. Только не пропадай со связи.",
+          "effects": { "ivana": 5, "stress": -4 },
+          "logText": "Харри спокойно ответил Иване и пообещал заглянуть вечером."
+        },
+        {
+          "id": "rep_tired",
+          "text": "Новое дело у вокзала. Не знаю, когда освобожусь.",
+          "followUpText": "Опять начинается. Береги себя, Харри.",
+          "effects": { "ivana": -2, "stress": 2 },
+          "logText": "Харри отмахнулся работой в переписке с Иваной."
+        }
+      ]
+    },
+    {
+      "id": "msg_philip_hockey_invite",
+      "threadId": "philip",
+      "senderId": "philip",
+      "priority": 50,
+      "repeatable": true,
+      "cooldownHours": 72,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": ["WEEKDAY", "WEEKEND"],
+            "timeWindows": ["EVENING"]
+          }
+        ],
+        "alcoholStages": ["SOBER", "DRINKING"],
+        "minRelation": 35,
+        "maxStress": 85
+      },
+      "text": "Харри, на «Йордал Амфи» завтра раскатка. Зайдёшь, если не застрянешь в участке?",
+      "ignoreTimeoutMinutes": 300,
+      "ignorePenalty": {
+        "effects": { "philip": -8, "stress": 6 },
+        "logText": "Филипп не дождался ответа от Харри про хоккей."
+      },
+      "replies": [
+        {
+          "id": "rep_yes",
+          "text": "Постараюсь вырваться. Возьми тёплую куртку.",
+          "followUpText": "Круто! Буду ждать у входа.",
+          "effects": { "philip": 6, "stress": -5 },
+          "logText": "Харри пообещал Филиппу сходить на «Йордал Амфи»."
+        },
+        {
+          "id": "rep_busy",
+          "text": "Не обещаю, парень. Завал по бумагам.",
+          "followUpText": "Ладно. Понял.",
+          "effects": { "philip": -4, "stress": 3 },
+          "logText": "Харри не смог пообещать Филиппу встречу."
+        }
+      ]
+    },
+    {
+      "id": "msg_ellen_overtime_ping",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "priority": 60,
+      "repeatable": true,
+      "cooldownHours": 48,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": ["WEEKDAY"],
+            "timeWindows": ["EVENING"]
+          }
+        ],
+        "alcoholStages": ["SOBER", "DRINKING"],
+        "minStress": 65,
+        "requiresOvertime": true,
+        "requiresActiveCase": true
+      },
+      "text": "Ты всё ещё сидишь над папкой? Выключи лампу и иди домой, труп до утра не убежит.",
+      "ignoreTimeoutMinutes": 180,
+      "ignorePenalty": {
+        "effects": { "ellen": -3, "stress": 4 },
+        "logText": "Харри проигнорировал предупреждение Эллен о переработке."
+      },
+      "replies": [
+        {
+          "id": "rep_leave",
+          "text": "Ладно, сворачиваюсь через десять минут.",
+          "followUpText": "Вот и правильно. До утра.",
+          "effects": { "ellen": 4, "stress": -5 },
+          "logText": "Харри послушал Эллен и решил не сидеть в участке до ночи."
+        },
+        {
+          "id": "rep_stay",
+          "text": "Ещё пара протоколов — и всё.",
+          "followUpText": "Как об стенку горох.",
+          "effects": { "ellen": -2, "stress": 4, "energy": -5 },
+          "logText": "Харри остался разбирать бумаги сверхурочно вопреки совету Эллен."
+        }
+      ]
+    }
+  ]
+}

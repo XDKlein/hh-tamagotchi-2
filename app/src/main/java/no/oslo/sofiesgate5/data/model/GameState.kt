@@ -1,0 +1,165 @@
+package no.oslo.sofiesgate5.data.model
+
+import kotlinx.serialization.Serializable
+import no.oslo.sofiesgate5.core.time.AlcoholStage
+
+@Serializable
+data class GameState(
+    val schemaVersion: Int = 1,
+    val onboardingCompleted: Boolean = false,
+    val lastUpdatedMillis: Long = 0L,
+    val debugOffsetMillis: Long = 0L,
+
+    val satiety: Int = 72,
+    val energy: Int = 76,
+    val health: Int = 78,
+    val stress: Int = 34,
+    val reputation: Int = 65,
+
+    val alcoholStage: AlcoholStage = AlcoholStage.SOBER,
+    val stageEnteredAtMillis: Long = 0L,
+    val isSmoking: Boolean = false,
+    val isSleeping: Boolean = false,
+    val sleepStartedAtMillis: Long = 0L,
+
+    val workLeaveDateIso: String? = null,
+    val overtimeWorkedDateIso: String? = null,
+
+    val bingeRecoverySteps: Int = 0,
+    val triggeredCrisisIdsInCurrentBinge: List<String> = emptyList(),
+    val rehabCheckpointsDone: Int = 0,
+    val lastRehabCheckpointMillis: Long = 0L,
+
+    val ivanaRelation: Int = 65,
+    val philipRelation: Int = 60,
+    val ellenRelation: Int = 65,
+
+    val cooldowns: Map<String, CooldownRecord> = emptyMap(),
+
+    val activeCase: ActiveCaseState? = null,
+    val closedCases: List<ClosedCaseRecord> = emptyList(),
+
+    val smsThreads: List<SmsThreadState> = emptyList(),
+    val firedPoolMessageIds: Map<String, Long> = emptyMap(),
+    val firedCaseMessageIds: List<String> = emptyList(),
+
+    val pendingCrisisId: String? = null,
+    val pendingAlertText: String? = null,
+
+    val journal: List<JournalEntry> = emptyList(),
+    val settings: UserSettings = UserSettings()
+) {
+    fun applyEffects(effects: StatEffects): GameState = copy(
+        satiety = (satiety + effects.satiety).coerceIn(0, 100),
+        energy = (energy + effects.energy).coerceIn(0, 100),
+        health = (health + effects.health).coerceIn(0, 100),
+        stress = (stress + effects.stress).coerceIn(0, 100),
+        reputation = (reputation + effects.reputation).coerceIn(0, 100),
+        ivanaRelation = (ivanaRelation + effects.ivana).coerceIn(0, 100),
+        philipRelation = (philipRelation + effects.philip).coerceIn(0, 100),
+        ellenRelation = (ellenRelation + effects.ellen).coerceIn(0, 100)
+    )
+
+    fun relationFor(contactId: String): Int = when (contactId.lowercase()) {
+        "ivana" -> ivanaRelation
+        "philip" -> philipRelation
+        "ellen" -> ellenRelation
+        else -> 50
+    }
+
+    fun statValueByKey(statKey: String): Int = when (statKey.lowercase()) {
+        "satiety" -> satiety
+        "energy" -> energy
+        "health" -> health
+        "stress" -> stress
+        "reputation" -> reputation
+        "ivana" -> ivanaRelation
+        "philip" -> philipRelation
+        "ellen" -> ellenRelation
+        else -> 50
+    }
+
+    fun appendJournal(timestampMillis: Long, text: String, category: String = "EVENT"): GameState {
+        if (text.isBlank()) return this
+        val updated = (listOf(JournalEntry(timestampMillis, text, category)) + journal).take(120)
+        return copy(journal = updated)
+    }
+
+    fun unreadSmsCount(): Int = smsThreads.sumOf { thread ->
+        thread.messages.count { it.isFromContact && !it.isRead }
+    }
+}
+
+@Serializable
+data class CooldownRecord(
+    val lastUsedMillis: Long,
+    val lastUsedDateIso: String,
+    val lastUsedNightCycleKey: String
+)
+
+@Serializable
+data class ActiveCaseState(
+    val caseId: String,
+    val currentNodeId: String,
+    val discoveredClues: List<DiscoveredClue> = emptyList(),
+    val visitedNodeIds: List<String> = emptyList(),
+    val errorCount: Int = 0,
+    val insomniaBonusReady: Boolean = false,
+    val pausedForRehab: Boolean = false
+)
+
+@Serializable
+data class DiscoveredClue(
+    val id: String,
+    val title: String,
+    val description: String,
+    val category: String = "EVIDENCE",
+    val hasContradiction: Boolean = false
+)
+
+@Serializable
+data class ClosedCaseRecord(
+    val caseId: String,
+    val title: String,
+    val summary: String,
+    val solvedByInsight: Boolean,
+    val closedAtMillis: Long
+)
+
+@Serializable
+data class SmsThreadState(
+    val threadId: String,
+    val contactName: String,
+    val senderId: String,
+    val silhouette: String? = null,
+    val messages: List<SmsMessageItem> = emptyList()
+)
+
+@Serializable
+data class SmsMessageItem(
+    val id: String,
+    val text: String,
+    val isFromContact: Boolean,
+    val timestampMillis: Long,
+    val isRead: Boolean = false,
+    val isAnswered: Boolean = false,
+    val isIgnored: Boolean = false,
+    val ignoreDeadlineMillis: Long? = null,
+    val ignorePenalty: IgnorePenalty? = null,
+    val replies: List<SmsReplyOption> = emptyList()
+)
+
+@Serializable
+data class JournalEntry(
+    val timestampMillis: Long,
+    val text: String,
+    val category: String = "EVENT"
+)
+
+@Serializable
+data class UserSettings(
+    val idleBreathingEnabled: Boolean = true,
+    val quietHoursEnabled: Boolean = true,
+    val quietStartHour: Int = 23,
+    val quietEndHour: Int = 7
+)

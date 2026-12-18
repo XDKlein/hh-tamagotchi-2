@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Sofies gate 5</string>
+    <string name="widget_label">Телефон Харри</string>
+    <string name="widget_description">Статус-панель и уведомления телефона Харри Холе</string>
+</resources>

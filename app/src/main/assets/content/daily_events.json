@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "contentType": "daily_events",
+  "packId": "core_daily_v1",
+  "config": {
+    "bingeRecoveryStepsRequired": 2,
+    "rehabDurationHours": 14,
+    "rehabCheckpointsRequired": 3
+  },
+  "actions": [
+    {
+      "id": "act_eat_proper",
+      "title": "Нормально поесть",
+      "category": "BASIC",
+      "cooldownType": "HOURS",
+      "cooldownHours": 4,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY", "WEEKEND"],
+          "timeWindows": ["MORNING", "WORK", "EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_eat_kitchen"]
+    },
+    {
+      "id": "act_sleep",
+      "title": "Лечь спать",
+      "category": "BASIC",
+      "cooldownType": "NONE",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["EVENING", "NIGHT"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["MORNING", "WORK", "EVENING", "NIGHT"]
+        }
+      ],
+      "allowDuringWorkIfWorkLeave": true,
+      "blockedInStages": ["REHAB"],
+      "microsceneIds": ["ms_sleep_normal"]
+    },
+    {
+      "id": "act_gym",
+      "title": "Сходить в спортзал",
+      "category": "BASIC",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["MORNING", "EVENING"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["MORNING", "WORK", "EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_gym_session"]
+    },
+    {
+      "id": "act_doctor",
+      "title": "Обратиться к врачу",
+      "category": "BASIC",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["MORNING", "WORK", "EVENING"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["MORNING", "WORK"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_doctor_visit"]
+    },
+    {
+      "id": "act_ivana_cafe",
+      "title": "Кафе с Иваной",
+      "category": "SOCIAL_IVANA",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["EVENING"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["MORNING", "WORK", "EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_ivana_cafe"]
+    },
+    {
+      "id": "act_hockey_philip",
+      "title": "Хоккей с Филиппом",
+      "category": "SOCIAL_PHILIP",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["EVENING"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["MORNING", "WORK", "EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_hockey_jordal"]
+    },
+    {
+      "id": "act_joint_dinner",
+      "title": "Ужин с Иваной и Филиппом",
+      "category": "SOCIAL_JOINT",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["EVENING"]
+        },
+        {
+          "days": ["WEEKEND"],
+          "timeWindows": ["WORK", "EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_joint_dinner_ivana_philip"]
+    },
+    {
+      "id": "act_ellen_beer",
+      "title": "Выпить пива с Эллен",
+      "category": "SOCIAL_ELLEN",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY", "WEEKEND"],
+          "timeWindows": ["EVENING"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_ellen_schroder"]
+    },
+    {
+      "id": "act_ellen_cover",
+      "title": "Попросить Эллен подменить",
+      "category": "SOCIAL_ELLEN",
+      "cooldownType": "CALENDAR_DAY",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY"],
+          "timeWindows": ["WORK"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "minRelations": { "ellen": 35 },
+      "microsceneIds": ["ms_ellen_cover_shift"]
+    },
+    {
+      "id": "act_night_insomnia",
+      "title": "Бессонница: покурить / улики",
+      "category": "NIGHT",
+      "cooldownType": "NIGHT_CYCLE",
+      "cooldownHours": 0,
+      "allowedSchedules": [
+        {
+          "days": ["WEEKDAY", "WEEKEND"],
+          "timeWindows": ["NIGHT"]
+        }
+      ],
+      "blockedInStages": ["BINGE", "REHAB"],
+      "microsceneIds": ["ms_night_insomnia_smoke"]
+    }
+  ],
+  "microscenes": [
+    {
+      "id": "ms_eat_kitchen",
+      "background": "bg_apt_morning",
+      "backgroundNight": "bg_apt_evening",
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "В холодильнике полпачки сыра, чёрный хлеб и позавчерашняя треска. Если не поесть сейчас, к вечеру снова скрутит желудок."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_cook_hot",
+          "text": "Разогреть нормальный обед и выпить воды вместо кофе",
+          "effects": { "satiety": 35, "health": 6, "stress": -5 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Безвкусная треска, но руки перестали дрожать."
+          },
+          "logText": "Харри заставил себя нормально поесть дома."
+        },
+        {
+          "id": "ch_grab_sandwich",
+          "text": "Перехватить бутерброд на бегу и залить кофе",
+          "effects": { "satiety": 18, "energy": 6, "stress": 4, "health": -2 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "smoking",
+            "text": "Быстро, дёшево и привычно."
+          },
+          "logText": "Харри ограничился сухим перекусом с кофе."
+        }
+      ]
+    },
+    {
+      "id": "ms_sleep_normal",
+      "background": "bg_apt_evening",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "sad",
+          "text": "Дождь стучит в стекло Софиес гате. Папка с фотографиями лежит на стуле, но глаза уже слипаются."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_go_to_bed",
+          "text": "Погасить свет и лечь спать",
+          "effects": { "stress": -6 },
+          "actionFlags": { "startsSleep": true },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Тишина в квартире наконец берёт верх."
+          },
+          "logText": "Харри лёг спать на Софиес гате 5."
+        }
+      ]
+    },
+    {
+      "id": "ms_gym_session",
+      "background": "bg_gym",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Тяжёлая груша в полуподвальном зале на Бислетте. Никаких протоколов, только ритм ударов и кислый пот."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_gym_hard",
+          "text": "Выложиться на сорок минут до гула в плечах",
+          "effects": { "stress": -18, "health": 8, "energy": -16, "satiety": -10 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Лёгкие горят, зато в голове наконец тихо."
+          },
+          "logText": "Харри выбил напряжение в спортзале."
+        },
+        {
+          "id": "ch_gym_light",
+          "text": "Спокойная разминка и дорожка",
+          "effects": { "stress": -10, "health": 5, "energy": -8, "satiety": -5 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Хватит и этого, чтобы не развалиться к выходным."
+          },
+          "logText": "Харри провёл короткую тренировку в зале."
+        }
+      ]
+    },
+    {
+      "id": "ms_doctor_visit",
+      "background": "bg_clinic_rehab",
+      "backgroundNight": "bg_clinic_rehab_night",
+      "beats": [
+        {
+          "speakerId": "npc_official",
+          "speakerName": "Врач поликлиники",
+          "speakerRole": "Терапевт",
+          "emotion": "normal",
+          "text": "«Давление высокое, печень просит пощады, а спите вы, судя по лицу, по четыре часа. Рецепт на витамины выпишу, но чудес не ждите, Холе»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_take_meds",
+          "text": "Выкупить курс и честно выпить воду прямо в кабинете",
+          "effects": { "health": 16, "stress": -6, "energy": -5 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "sad",
+            "text": "Хотя бы на пару дней хватит."
+          },
+          "logText": "Харри прошёл осмотр у врача и подлечил давление."
+        }
+      ]
+    },
+    {
+      "id": "ms_ivana_cafe",
+      "background": "bg_cafe_diner",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "normal",
+          "text": "Маленькая пекарня у парка Сент-Хансхауген. Ивана греет ладони о чашку и смотрит прямо на тебя."
+        },
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "«Я вижу, когда ты снова начинаешь уходить в себя, Харри. Просто скажи, как ты на самом деле»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_ivana_honest",
+          "text": "Отключить звук телефона и честно поговорить с ней",
+          "effects": { "ivana": 10, "stress": -16, "satiety": 15, "energy": -6 },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "normal",
+            "text": "Вот так лучше. Я здесь, пока ты сам не закрываешь дверь."
+          },
+          "logText": "Харри провёл тёплый вечер с Иваной в кафе."
+        },
+        {
+          "id": "ch_ivana_deflect",
+          "text": "Отшутиться и перевести разговор на работу в барнехусе",
+          "effects": { "ivana": 3, "stress": -6, "satiety": 10 },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "sad",
+            "text": "Ты мастер менять тему. Ладно, пей кофе."
+          },
+          "logText": "Харри выпил кофе с Иваной, но ушёл от откровенного разговора."
+        }
+      ]
+    },
+    {
+      "id": "ms_hockey_jordal",
+      "background": "bg_hockey_arena",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "philip",
+          "emotion": "normal",
+          "text": "Воздух под крышей «Йордал Амфи» пахнет льдом и дешёвым кофе. Филипп щурится на табло и протягивает бумажный стакан."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«Ты бы хоть раз смотрел на защиту, а не только на вратаря». — «Защита сегодня спит, Харри»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_stay_full",
+          "text": "Досмотреть матч до сирены и зайти за какао",
+          "effects": { "stress": -18, "energy": -12, "philip": 10, "satiety": 10 },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "normal",
+            "text": "Лучший вечер за всю неделю. Маме скажу, что ты даже не курил на трибуне."
+          },
+          "logText": "Харри сходил с Филиппом на хоккей в «Йордал Амфи»."
+        },
+        {
+          "id": "ch_leave_early",
+          "text": "Уйти после второго периода — голова забита делом",
+          "effects": { "stress": -6, "energy": -5, "philip": 2 },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "sad",
+            "text": "Ладно. Увидимся дома."
+          },
+          "logText": "Харри рано ушёл с хоккея с Филиппом, сославшись на усталость."
+        }
+      ]
+    },
+    {
+      "id": "ms_joint_dinner_ivana_philip",
+      "background": "bg_ivana_home",
+      "backgroundNight": "bg_ivana_home_night",
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "normal",
+          "text": "На кухне пахнет печёным лососем. Ивана молча ставит перед тобой тарелку и проверяет, не дрожат ли у тебя пальцы."
+        },
+        {
+          "speakerId": "philip",
+          "emotion": "normal",
+          "text": "«Харри, у нас завтра контрольная по истории, поможешь потом с датами?»"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_stay_help",
+          "text": "Отложить телефон и остаться с ними на весь вечер",
+          "effects": { "satiety": 30, "health": 6, "stress": -16, "ivana": 8, "philip": 7, "energy": -8 },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "normal",
+            "text": "Спасибо, что ты сегодня здесь, а не в «Шрёдере»."
+          },
+          "logText": "Харри спокойно поужинал с Иваной и Филиппом."
+        }
+      ]
+    },
+    {
+      "id": "ms_ellen_schroder",
+      "background": "bg_bar_schroder",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "В «Шрёдере» пахнет старым деревом и жареным луком. Эллен стучит по столу, пододвигая к тебе безалкогольное — или не совсем."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_ellen_talk_soda",
+          "text": "Взять тоник и просто выговориться о работе",
+          "effects": { "stress": -14, "ellen": 8, "energy": -6 },
+          "followUpBeat": {
+            "speakerId": "ellen",
+            "emotion": "normal",
+            "text": "Умница, Холе. Без «Джим Бима» с тобой даже можно работать."
+          },
+          "logText": "Харри посидел с Эллен в «Шрёдере» без алкоголя и сбросил рабочий стресс."
+        },
+        {
+          "id": "ch_ellen_one_beer",
+          "text": "Выпить кружку пива — только одну",
+          "effects": { "stress": -18, "health": -5, "ellen": 4, "energy": -8 },
+          "followUpBeat": {
+            "speakerId": "ellen",
+            "emotion": "normal",
+            "text": "Одну, Харри. Я смотрю за тобой."
+          },
+          "logText": "Харри выпил пива с Эллен в «Шрёдере»."
+        }
+      ]
+    },
+    {
+      "id": "ms_ellen_cover_shift",
+      "background": "bg_office_day",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "«Ты выглядишь как свидетель, который не спал двое суток. Ладно, прикрою тебя перед Хагеном до конца смены — но должок за тобой»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_take_cover",
+          "text": "Поблагодарить Эллен и уехать домой отсыпаться",
+          "effects": { "stress": -8, "ellen": -4, "reputation": -3 },
+          "actionFlags": { "grantsWorkLeaveToday": true },
+          "followUpBeat": {
+            "speakerId": "ellen",
+            "emotion": "normal",
+            "text": "Просто не попадайся шефу на выходе."
+          },
+          "logText": "Эллен прикрыла Харри на смене — сегодня можно уйти домой отдохнуть."
+        }
+      ]
+    },
+    {
+      "id": "ms_night_insomnia_smoke",
+      "background": "bg_apt_evening",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "smoking",
+          "text": "Три часа ночи. Сон не идёт — в голове снова крутятся лица со снимков и обрывки протоколов."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_smoke_window",
+          "text": "Выкурить сигарету у открытого окна",
+          "effects": { "stress": -10, "health": -5, "energy": -8 },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "smoking",
+            "text": "Холодный воздух с Софиес гате немного проясняет голову."
+          },
+          "logText": "Бессонница: Харри простоял у окна с сигаретой."
+        },
+        {
+          "id": "ch_review_clues_night",
+          "text": "Разложить улики на кухонном столе и сделать заметку по делу",
+          "effects": { "stress": -4, "health": -4, "energy": -12 },
+          "actionFlags": { "grantsInsomniaCaseNote": true },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Мелкая деталь в протоколе наконец зацепила взгляд. Утром пригодится."
+          },
+          "logText": "Бессонница: Харри ночью перебрал улики и записал важную заметку."
+        }
+      ]
+    }
+  ],
+  "crisisChains": [
+    {
+      "id": "crisis_binge_philip_door",
+      "title": "Стук в дверь на Софиес гате",
+      "minBingeHours": 4,
+      "oneTimePerBinge": true,
+      "background": "bg_apt_binge",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "philip",
+          "emotion": "sad",
+          "text": "Замок проворачивается запасным ключом. Филипп стоит в прихожей с пакетом минералки и смотрит на пустую бутылку на столе."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "«Тебе нечего здесь делать, Филипп. Иди к матери»."
+        },
+        {
+          "speakerId": "philip",
+          "emotion": "angry",
+          "text": "«Она уже не берёт трубку от тебя. Или ты идёшь в душ и выливаешь остатки, или я вызываю скорую»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_accept_help",
+          "text": "Вылить остатки в раковину и выпить воды (шаг к выходу из запоя)",
+          "effects": { "health": 8, "stress": -15, "philip": 6 },
+          "bingeRecoveryDelta": 1,
+          "logText": "Филипп пробился к Харри в квартиру и заставил вылить остатки алкоголя."
+        },
+        {
+          "id": "ch_push_away",
+          "text": "Захлопнуть дверь и прогнать его",
+          "effects": { "philip": -18, "ivana": -12, "stress": 14, "health": -6 },
+          "bingeRecoveryDelta": 0,
+          "forceRehabIfBingeHoursGte": 20,
+          "logText": "Харри прогнал Филиппа. Запой усугубился."
+        }
+      ]
+    },
+    {
+      "id": "crisis_binge_ellen_call",
+      "title": "Звонок Эллен",
+      "minBingeHours": 8,
+      "oneTimePerBinge": true,
+      "background": "bg_apt_binge",
+      "backgroundNight": null,
+      "beats": [
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "«Харри, Хаген уже спрашивает, где твой значок. Открывай дверь, я стою внизу с кофе. Или едешь со мной в клинику»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_open_ellen",
+          "text": "Впустить Эллен и привести себя в порядок (шаг к выходу из запоя)",
+          "effects": { "health": 10, "stress": -18, "ellen": 4, "reputation": 2 },
+          "bingeRecoveryDelta": 1,
+          "logText": "Эллен вытащила Харри из худшей фазы запоя."
+        },
+        {
+          "id": "ch_ignore_ellen",
+          "text": "Сбросить звонок и выключить телефон",
+          "effects": { "ellen": -14, "reputation": -12, "stress": 12 },
+          "bingeRecoveryDelta": 0,
+          "forceRehabIfBingeHoursGte": 16,
+          "logText": "Харри сбросил звонок Эллен во время запоя."
+        }
+      ]
+    }
+  ],
+  "rehabCheckpoints": [
+    {
+      "id": "rehab_cp_01",
+      "order": 1,
+      "minHoursSincePrevious": 2,
+      "background": "bg_clinic_rehab",
+      "backgroundNight": "bg_clinic_rehab_night",
+      "beats": [
+        {
+          "speakerId": "npc_official",
+          "speakerName": "Дежурный врач",
+          "speakerRole": "Нарколог клиники",
+          "emotion": "normal",
+          "text": "Капельница сняла тремор, но давление всё ещё скачет. Без осмотра и разговора с психологом я вас не выпишу, Холе."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_cooperate_1",
+          "text": "Согласиться на осмотр и не срываться на персонал",
+          "effects": { "health": 12, "stress": -10 },
+          "rehabProgressDelta": 1,
+          "logText": "Харри прошёл первый этап восстановления в клинике."
+        }
+      ]
+    },
+    {
+      "id": "rehab_cp_02",
+      "order": 2,
+      "minHoursSincePrevious": 2,
+      "background": "bg_clinic_rehab",
+      "backgroundNight": "bg_clinic_rehab_night",
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "Ивана пришла в часы посещений, но осталась стоять у двери. «Я принесла чистую рубашку. Остальное зависит только от тебя»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_cooperate_2",
+          "text": "Признать вину без оправданий",
+          "effects": { "ivana": 4, "stress": -10, "health": 8 },
+          "rehabProgressDelta": 1,
+          "logText": "Харри честно поговорил с Иваной в клинике."
+        }
+      ]
+    },
+    {
+      "id": "rehab_cp_03",
+      "order": 3,
+      "minHoursSincePrevious": 2,
+      "background": "bg_clinic_rehab",
+      "backgroundNight": "bg_clinic_rehab_night",
+      "beats": [
+        {
+          "speakerId": "npc_official",
+          "speakerName": "Дежурный врач",
+          "speakerRole": "Нарколог клиники",
+          "emotion": "normal",
+          "text": "«Пульс ровный, руки спокойные. Подписываю выписку, Холе. Не возвращайтесь сюда через неделю»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ch_cooperate_3",
+          "text": "Подписать выписку и вернуться на Софиес гате",
+          "effects": { "health": 10, "stress": -8 },
+          "rehabProgressDelta": 1,
+          "logText": "Харри завершил курс восстановления и вышел из клиники."
+        }
+      ]
+    }
+  ]
+}

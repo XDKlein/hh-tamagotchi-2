@@ -1,0 +1,301 @@
+package no.oslo.sofiesgate5.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import no.oslo.sofiesgate5.core.assets.AssetResolver
+import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.ui.components.LiveCharacterSprite
+import no.oslo.sofiesgate5.ui.components.NoirBackground
+import no.oslo.sofiesgate5.ui.components.SpriteDisplaySpec
+import no.oslo.sofiesgate5.ui.components.StatBarsPanel
+import no.oslo.sofiesgate5.ui.theme.NoirAmber
+import no.oslo.sofiesgate5.ui.theme.NoirBorder
+import no.oslo.sofiesgate5.ui.theme.NoirCard
+import no.oslo.sofiesgate5.ui.theme.NoirCrimson
+import no.oslo.sofiesgate5.ui.theme.NoirCrimsonDim
+import no.oslo.sofiesgate5.ui.theme.NoirGraphite
+import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
+import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
+import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
+import no.oslo.sofiesgate5.ui.viewmodel.HomeActionUi
+import no.oslo.sofiesgate5.ui.viewmodel.MainUiSnapshot
+
+@Composable
+fun HarryHomeScreen(
+    snapshot: MainUiSnapshot,
+    assetResolver: AssetResolver,
+    onActionClick: (String) -> Unit,
+    onWakeUpClick: () -> Unit,
+    onOpenCaseClick: () -> Unit,
+    onDismissAlert: () -> Unit
+) {
+    val state = snapshot.gameState
+    val visual = snapshot.visualState
+    var showAllBasic by remember { mutableStateOf(false) }
+
+    val primaryActions = remember(snapshot.homeActions, state.isSleeping) {
+        val ids = if (state.isSleeping) {
+            listOf("act_night_insomnia")
+        } else {
+            listOf("act_eat_proper", "act_sleep", "act_night_insomnia", "act_gym", "act_doctor")
+        }
+        ids.mapNotNull { id -> snapshot.homeActions.firstOrNull { it.action.id == id } }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NoirBackground(
+            assetResolver = assetResolver,
+            dayBackground = visual.backgroundDay,
+            nightBackground = visual.backgroundNight,
+            isNight = visual.isNightVisual,
+            dimmedForSleep = state.isSleeping
+        )
+
+        // Harry's Live Sprite: strictly anchored behind bottom panel; hidden when sleeping
+        if (visual.harryEmotion != null && !state.isSleeping) {
+            LiveCharacterSprite(
+                assetResolver = assetResolver,
+                spec = SpriteDisplaySpec(
+                    speakerId = "harry",
+                    emotion = visual.harryEmotion,
+                    isSmoking = visual.isSmokingVisual
+                ),
+                idleBreathingEnabled = state.settings.idleBreathingEnabled,
+                spriteHeight = 410.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 225.dp)
+            )
+        } else if (state.isSleeping) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xAA121417))
+                    .border(1.dp, NoirBorder, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Харри спит",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoirTextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Бодрость восстанавливается • Софиес гате 5",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NoirTextSecondary
+                )
+            }
+        }
+
+        // Top HUD: Clock + Location/Status + Alert Banner
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xCC121417))
+                    .border(1.dp, NoirBorder, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = snapshot.formattedClockHeader,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber
+                    )
+                    Text(
+                        text = "${visual.locationShort} • ${visual.statusShort}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NoirTextPrimary
+                    )
+                }
+                if (state.activeCase != null && state.alcoholStage != AlcoholStage.BINGE && state.alcoholStage != AlcoholStage.REHAB) {
+                    Text(
+                        text = "К делу →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(NoirCard)
+                            .border(1.dp, NoirAmber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .clickable { onOpenCaseClick() }
+                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            if (!state.pendingAlertText.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(NoirCrimsonDim.copy(alpha = 0.92f))
+                        .border(1.dp, NoirCrimson, RoundedCornerShape(8.dp))
+                        .clickable { onDismissAlert() }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = state.pendingAlertText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "✕",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirTextPrimary,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
+
+        // Bottom translucent control panel
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0xE8121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .border(1.dp, NoirBorder, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            StatBarsPanel(state = state)
+
+            if (state.isSleeping) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onWakeUpClick,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Разбудить Харри", style = MaterialTheme.typography.titleSmall, color = NoirGraphite)
+                    }
+                    primaryActions.firstOrNull()?.let { insomnia ->
+                        ContextActionButton(
+                            item = insomnia,
+                            onClick = { onActionClick(insomnia.action.id) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                val visibleList = if (showAllBasic) primaryActions else primaryActions.take(3)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    visibleList.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { item ->
+                                ContextActionButton(
+                                    item = item,
+                                    onClick = { onActionClick(item.action.id) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    if (primaryActions.size > 3) {
+                        Text(
+                            text = if (showAllBasic) "Скрыть доп. действия ▲" else "Спортзал / Врач ▼",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoirTextSecondary,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .clickable { showAllBasic = !showAllBasic }
+                                .padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContextActionButton(
+    item: HomeActionUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val enabled = item.availability.isAvailable
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (enabled) NoirCard else Color(0xFF16191F)
+        )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = item.action.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (enabled) NoirTextPrimary else NoirTextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!enabled && !item.availability.disabledReason.isNullOrBlank()) {
+                Text(
+                    text = item.availability.disabledReason,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NoirTextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}

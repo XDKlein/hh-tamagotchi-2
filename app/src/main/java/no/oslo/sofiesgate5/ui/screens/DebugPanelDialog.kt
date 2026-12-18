@@ -1,0 +1,89 @@
+package no.oslo.sofiesgate5.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.ui.theme.NoirAmber
+import no.oslo.sofiesgate5.ui.theme.NoirCard
+import no.oslo.sofiesgate5.ui.theme.NoirCrimson
+import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
+
+@Composable
+fun DebugPanelDialog(
+    currentClockHeader: String,
+    onShiftHours: (Int) -> Unit,
+    onResetCooldowns: () -> Unit,
+    onForceStage: (AlcoholStage) -> Unit,
+    onSendTestSms: () -> Unit,
+    onResetStats: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NoirCard,
+        title = {
+            Column {
+                Text("DEBUG • ClockProvider", style = MaterialTheme.typography.titleMedium, color = NoirAmber)
+                Text(currentClockHeader, style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = { onShiftHours(1) }, modifier = Modifier.weight(1f)) {
+                        Text("+1 час", color = NoirTextPrimary)
+                    }
+                    OutlinedButton(onClick = { onShiftHours(4) }, modifier = Modifier.weight(1f)) {
+                        Text("+4 часа", color = NoirTextPrimary)
+                    }
+                }
+                OutlinedButton(onClick = onResetCooldowns, modifier = Modifier.fillMaxWidth()) {
+                    Text("Сбросить кулдауны", color = NoirTextPrimary)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onForceStage(AlcoholStage.BINGE) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NoirCrimson)
+                    ) {
+                        Text("Запой", color = NoirCrimson)
+                    }
+                    OutlinedButton(
+                        onClick = { onForceStage(AlcoholStage.REHAB) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Рехаб", color = NoirAmber)
+                    }
+                }
+                OutlinedButton(onClick = onSendTestSms, modifier = Modifier.fillMaxWidth()) {
+                    Text("Вызвать тестовое SMS", color = NoirTextPrimary)
+                }
+                OutlinedButton(onClick = onResetStats, modifier = Modifier.fillMaxWidth()) {
+                    Text("Сбросить статы и трезвость", color = NoirTextPrimary)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Закрыть", color = NoirAmber)
+            }
+        }
+    )
+}
