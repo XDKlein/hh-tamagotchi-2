@@ -73,9 +73,7 @@ fun SceneOverlaySheet(
                 val stagePart = if (scene.pendingNextStageTitle.isNotBlank()) " («${scene.pendingNextStageTitle}»)" else ""
                 val debriefText = buildString {
                     append(scene.pendingWaitingReason.ifBlank { "Расследование требует времени." })
-                    append("
-
-Следующий этап")
+                    append("\n\nСледующий этап")
                     append(stagePart)
                     append(" откроется через ")
                     append(waitFormatted)
