@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.data.model.SmsThreadState
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
@@ -48,10 +50,12 @@ fun PeopleAndSmsScreen(
     snapshot: MainUiSnapshot,
     onSocialActionClick: (String) -> Unit,
     onOpenThread: (String) -> Unit,
+    onOpenCrisisClick: () -> Unit,
     formatTime: (Long) -> String
 ) {
     val state = snapshot.gameState
     fun findAct(id: String): HomeActionUi? = snapshot.homeActions.firstOrNull { it.action.id == id }
+    fun hasThread(id: String): Boolean = state.smsThreads.any { it.threadId == id }
 
     LazyColumn(
         modifier = Modifier
@@ -67,14 +71,45 @@ fun PeopleAndSmsScreen(
             Text("Контакты Харри", style = MaterialTheme.typography.headlineSmall)
         }
 
+        if (state.alcoholStage == AlcoholStage.BINGE) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF28171A))
+                        .border(1.dp, NoirCrimson, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Мирные встречи с Иваной и Филиппом заблокированы во время запоя.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextPrimary
+                    )
+                    if (snapshot.bingeStatus?.availableCrisis != null) {
+                        Button(
+                            onClick = onOpenCrisisClick,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = NoirCrimson, contentColor = NoirTextPrimary),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Перейти к кризисному событию")
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             ContactRelationCard(
                 name = "Ивана",
                 role = "Психолог, Барнехус",
                 relation = state.ivanaRelation,
                 barColor = NoirAmber,
-                actions = listOfNotNull(findAct("act_ivana_cafe"), findAct("act_joint_dinner")),
-                onActionClick = onSocialActionClick
+                actions = listOfNotNull(findAct("act_ivana_call"), findAct("act_ivana_cafe"), findAct("act_joint_dinner")),
+                onActionClick = onSocialActionClick,
+                onOpenSms = if (hasThread("ivana")) ({ onOpenThread("ivana") }) else null
             )
         }
         item {
@@ -83,8 +118,9 @@ fun PeopleAndSmsScreen(
                 role = "Сын Иваны, 12 лет",
                 relation = state.philipRelation,
                 barColor = NoirSage,
-                actions = listOfNotNull(findAct("act_hockey_philip")),
-                onActionClick = onSocialActionClick
+                actions = listOfNotNull(findAct("act_philip_cafe"), findAct("act_hockey_philip")),
+                onActionClick = onSocialActionClick,
+                onOpenSms = if (hasThread("philip")) ({ onOpenThread("philip") }) else null
             )
         }
         item {
@@ -94,7 +130,8 @@ fun PeopleAndSmsScreen(
                 relation = state.ellenRelation,
                 barColor = NoirSteel,
                 actions = listOfNotNull(findAct("act_ellen_beer"), findAct("act_ellen_cover")),
-                onActionClick = onSocialActionClick
+                onActionClick = onSocialActionClick,
+                onOpenSms = if (hasThread("ellen")) ({ onOpenThread("ellen") }) else null
             )
         }
 
@@ -106,11 +143,7 @@ fun PeopleAndSmsScreen(
 
         if (state.smsThreads.isEmpty()) {
             item {
-                Text(
-                    text = "Сообщений пока нет.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NoirTextMuted
-                )
+                Text("Сообщений пока нет.", style = MaterialTheme.typography.bodySmall, color = NoirTextMuted)
             }
         } else {
             items(state.smsThreads, key = { it.threadId }) { thread ->
@@ -126,6 +159,14 @@ fun PeopleAndSmsScreen(
     }
 }
 
+private fun relationStatusLabel(value: Int): String = when {
+    value < 25 -> "На грани разрыва"
+    value < 45 -> "Напряжённо"
+    value < 65 -> "Хрупко"
+    value < 85 -> "Близко"
+    else -> "Крепкая опора"
+}
+
 @Composable
 private fun ContactRelationCard(
     name: String,
@@ -133,7 +174,8 @@ private fun ContactRelationCard(
     relation: Int,
     barColor: Color,
     actions: List<HomeActionUi>,
-    onActionClick: (String) -> Unit
+    onActionClick: (String) -> Unit,
+    onOpenSms: (() -> Unit)?
 ) {
     Column(
         modifier = Modifier
@@ -149,15 +191,33 @@ private fun ContactRelationCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(role, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
+                Text("$role • ${relationStatusLabel(relation)}", style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
             }
-            Text(
-                text = "$relation / 100",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (relation < 30) NoirCrimson else NoirTextPrimary
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onOpenSms != null) {
+                    Text(
+                        text = "SMS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF1A1F27))
+                            .border(1.dp, NoirAmber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .clickable { onOpenSms() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    text = "$relation%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (relation < 30) NoirCrimson else NoirTextPrimary
+                )
+            }
         }
 
         LinearProgressIndicator(
@@ -210,6 +270,7 @@ private fun SmsThreadRow(
     onClick: () -> Unit
 ) {
     val unread = thread.messages.count { it.isFromContact && !it.isRead }
+    val awaitingReply = thread.messages.any { it.isFromContact && !it.isAnswered && !it.isIgnored && it.replies.isNotEmpty() }
     val last = thread.messages.lastOrNull()
 
     Row(
@@ -217,7 +278,7 @@ private fun SmsThreadRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(NoirCard)
-            .border(1.dp, if (unread > 0) NoirAmber else NoirBorder, RoundedCornerShape(10.dp))
+            .border(1.dp, if (unread > 0 || awaitingReply) NoirAmber else NoirBorder, RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -230,11 +291,10 @@ private fun SmsThreadRow(
             ) {
                 Text(thread.contactName, style = MaterialTheme.typography.titleSmall)
                 if (last != null) {
-                    Text(
-                        text = formatTime(last.timestampMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = NoirTextMuted
-                    )
+                    Text(formatTime(last.timestampMillis), style = MaterialTheme.typography.labelSmall, color = NoirTextMuted)
+                }
+                if (awaitingReply) {
+                    Text("• ждёт ответа", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
                 }
             }
             Text(
@@ -253,11 +313,7 @@ private fun SmsThreadRow(
                     .background(NoirAmber)
                     .padding(horizontal = 7.dp, vertical = 3.dp)
             ) {
-                Text(
-                    text = "$unread",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NoirGraphite
-                )
+                Text("$unread", style = MaterialTheme.typography.labelSmall, color = NoirGraphite)
             }
         }
     }

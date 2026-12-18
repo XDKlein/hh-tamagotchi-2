@@ -11,7 +11,10 @@
     "chance": 0.08,
     "conditionMode": "OR",
     "minStress": 80,
-    "allowedStages": ["DRINKING", "BINGE"],
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
     "minCluesRequired": 1
   },
   "npcs": [
@@ -34,7 +37,9 @@
       "silhouette": "npc_unknown"
     }
   ],
-  "initialClueIds": ["clue_ticket"],
+  "initialClueIds": [
+    "clue_ticket"
+  ],
   "clueCatalog": [
     {
       "id": "clue_ticket",
@@ -78,13 +83,18 @@
       "delayMinutes": 15,
       "importance": "NORMAL",
       "text": "Харри, эксперты прогнали пыль с ботинок жертвы. Это известковая крошка со старых складов у Акерсельвы.",
-      "unlockClueIds": ["clue_lime_dust"],
+      "unlockClueIds": [
+        "clue_lime_dust"
+      ],
       "replies": [
         {
           "id": "r_thanks",
           "text": "Понял, проверю склады после смены.",
           "followUpText": "Только не лезь туда один ночью. Серьёзно.",
-          "effects": { "ellen": 4, "stress": -2 },
+          "effects": {
+            "ellen": 4,
+            "stress": -2
+          },
           "logText": "Харри получил от Эллен данные экспертизы по известковой пыли."
         },
         {
@@ -109,7 +119,10 @@
       "unlockClueIds": [],
       "ignoreTimeoutMinutes": 240,
       "ignorePenalty": {
-        "effects": { "ivana": -6, "stress": 4 },
+        "effects": {
+          "ivana": -6,
+          "stress": 4
+        },
         "logText": "Харри проигнорировал сообщение Иваны о деле у вокзала."
       },
       "replies": [
@@ -117,14 +130,20 @@
           "id": "r_ivana_calm",
           "text": "Моё. Постараюсь не задерживаться, напишу позже.",
           "followUpText": "Договорились. Не забывай есть.",
-          "effects": { "ivana": 4, "stress": -3 },
+          "effects": {
+            "ivana": 4,
+            "stress": -3
+          },
           "logText": "Харри успокоил Ивану насчёт нового расследования."
         },
         {
           "id": "r_ivana_busy",
           "text": "Сейчас не до разговоров, Ивана.",
           "followUpText": "Поняла.",
-          "effects": { "ivana": -5, "stress": 3 },
+          "effects": {
+            "ivana": -5,
+            "stress": 3
+          },
           "logText": "Харри резко оборвал переписку с Иваной из-за дела."
         }
       ]
@@ -139,13 +158,17 @@
       "delayMinutes": 5,
       "importance": "URGENT",
       "text": "Вы взяли не того, инспектор. Поезд в 06:12 всё ещё ходит по расписанию.",
-      "unlockClueIds": ["clue_anon_sms"],
+      "unlockClueIds": [
+        "clue_anon_sms"
+      ],
       "replies": [
         {
           "id": "r_trace",
           "text": "Кто это?",
           "followUpText": "Номер больше не обслуживается.",
-          "effects": { "stress": 8 },
+          "effects": {
+            "stress": 8
+          },
           "logText": "Убийца прислал насмешливое сообщение после ошибочного задержания."
         }
       ]
@@ -179,9 +202,13 @@
         {
           "id": "ch_go_alley",
           "text": "Осмотреть переулок лично",
-          "effects": { "energy": -10, "stress": 6 },
+          "effects": {
+            "energy": -10,
+            "stress": 6
+          },
           "nextNodeId": "n_02_alley_inspect",
-          "logText": "Харри выехал на место преступления у вокзала Осло-С."
+          "logText": "Харри выехал на место преступления у вокзала Осло-С.",
+          "waitMinutes": 120
         },
         {
           "id": "ch_interrogate_fast",
@@ -193,11 +220,15 @@
             "hidden": false,
             "allowInsightProc": true
           },
-          "effects": { "energy": -12, "stress": 8 },
+          "effects": {
+            "energy": -12,
+            "stress": 8
+          },
           "nextNodeId": "n_02_alley_inspect",
           "failNodeId": "n_03_wrong_arrest",
           "insightProcNodeId": "n_99_insight_breakthrough",
-          "logText": "Харри провёл жёсткий допрос продавца киоска."
+          "logText": "Харри провёл жёсткий допрос продавца киоска.",
+          "waitMinutes": 150
         }
       ]
     },
@@ -210,7 +241,9 @@
       "isErrorBranch": false,
       "isCaseSolved": false,
       "isInsightEnding": false,
-      "addsClues": ["clue_locker_14"],
+      "addsClues": [
+        "clue_locker_14"
+      ],
       "updatesClues": [],
       "beats": [
         {
@@ -228,9 +261,13 @@
         {
           "id": "ch_arrest_warehouse",
           "text": "Перекрыть выход со складов Акерсельвы",
-          "effects": { "energy": -14, "stress": 10 },
+          "effects": {
+            "energy": -14,
+            "stress": 10
+          },
           "nextNodeId": "n_04_final_confrontation",
-          "logText": "Харри и Эллен вышли на подрядчика со складов у Акерсельвы."
+          "logText": "Харри и Эллен вышли на подрядчика со складов у Акерсельвы.",
+          "waitMinutes": 90
         }
       ]
     },
@@ -243,7 +280,9 @@
       "isErrorBranch": true,
       "isCaseSolved": false,
       "isInsightEnding": false,
-      "addsClues": ["clue_kiosk_alibi"],
+      "addsClues": [
+        "clue_kiosk_alibi"
+      ],
       "updatesClues": [
         {
           "clueId": "clue_ticket",
@@ -267,9 +306,14 @@
         {
           "id": "ch_recover_trail",
           "text": "Проверить камеру хранения №14 и нагнать упущенное",
-          "effects": { "reputation": -10, "stress": 12, "energy": -10 },
+          "effects": {
+            "reputation": -10,
+            "stress": 12,
+            "energy": -10
+          },
           "nextNodeId": "n_04_final_confrontation",
-          "logText": "Ошибочная версия стоила времени; Харри перепроверил камеру хранения №14."
+          "logText": "Ошибочная версия стоила времени; Харри перепроверил камеру хранения №14.",
+          "waitMinutes": 90
         }
       ]
     },
@@ -307,7 +351,9 @@
       "isErrorBranch": false,
       "isCaseSolved": true,
       "isInsightEnding": true,
-      "addsClues": ["clue_locker_14"],
+      "addsClues": [
+        "clue_locker_14"
+      ],
       "updatesClues": [],
       "beats": [
         {
@@ -325,8 +371,14 @@
     }
   ],
   "resolution": {
-    "solvedEffects": { "reputation": 15, "stress": -15 },
-    "insightEffects": { "reputation": 8, "stress": -5 },
+    "solvedEffects": {
+      "reputation": 15,
+      "stress": -15
+    },
+    "insightEffects": {
+      "reputation": 8,
+      "stress": -5
+    },
     "archiveSummary": "Дело о теле у Осло-С закрыто. Убийца задержан у старых складов Акерсельвы."
   }
 }

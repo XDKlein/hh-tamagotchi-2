@@ -6,15 +6,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.core.time.ClockProvider
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
+import no.oslo.sofiesgate5.data.model.CrisisChoiceDef
+import no.oslo.sofiesgate5.data.model.CrisisSceneDef
 import no.oslo.sofiesgate5.data.model.GameState
 import no.oslo.sofiesgate5.data.model.MicrosceneChoiceDef
+import no.oslo.sofiesgate5.data.model.RehabChoiceDef
 import no.oslo.sofiesgate5.data.model.SmsMessageItem
 import no.oslo.sofiesgate5.data.model.SmsReplyOption
 import no.oslo.sofiesgate5.data.storage.GameStateStore
+import no.oslo.sofiesgate5.domain.BingeStatusInfo
 import no.oslo.sofiesgate5.domain.CaseEngine
 import no.oslo.sofiesgate5.domain.CaseTransitionResult
 import no.oslo.sofiesgate5.domain.CooldownManager
+import no.oslo.sofiesgate5.domain.CrisisAndRehabEngine
+import no.oslo.sofiesgate5.domain.CrisisResolutionResult
+import no.oslo.sofiesgate5.domain.RehabStatusInfo
 import no.oslo.sofiesgate5.domain.SimulationEngine
+import no.oslo.sofiesgate5.domain.SmsEngine
 
 class GameRepository(
     private val store: GameStateStore,
@@ -22,7 +30,9 @@ class GameRepository(
     val clock: ClockProvider,
     private val simulationEngine: SimulationEngine,
     val cooldownManager: CooldownManager,
-    private val caseEngine: CaseEngine
+    private val caseEngine: CaseEngine,
+    private val smsEngine: SmsEngine,
+    private val crisisAndRehabEngine: CrisisAndRehabEngine
 ) {
     private val _state = MutableStateFlow(loadOrCreateInitial())
     val state: StateFlow<GameState> = _state.asStateFlow()
@@ -46,13 +56,106 @@ class GameRepository(
         return newState
     }
 
+    fun exportSaveJson(): String = store.exportJson(_state.value)
+
+    fun importSaveJson(rawJson: String): Result<GameState> {
+        return store.importJson(rawJson).map { imported ->
+            val now = clock.nowMillis(imported.debugOffsetMillis)
+            val sanitized = imported.copy(
+                satiety = imported.satiety.coerceIn(0, 100),
+                energy = imported.energy.coerceIn(0, 100),
+                health = imported.health.coerceIn(0, 100),
+                stress = imported.stress.coerceIn(0, 100),
+                reputation = imported.reputation.coerceIn(0, 100),
+                ivanaRelation = imported.ivanaRelation.coerceIn(0, 100),
+                philipRelation = imported.philipRelation.coerceIn(0, 100),
+                ellenRelation = imported.ellenRelation.coerceIn(0, 100),
+                lastUpdatedMillis = if (imported.lastUpdatedMillis <= 0L) now else imported.lastUpdatedMillis
+            )
+            commit(sanitized)
+        }
+    }
+
     fun syncRealTime(): GameState {
         val current = _state.value
         val now = clock.nowMillis(current.debugOffsetMillis)
-        val config = contentRepository.getBundle().dailyEvents.config
-        var advanced = simulationEngine.advance(current, now, config)
-        advanced = processIgnoredSmsTimeouts(advanced, now)
+        val bundle = contentRepository.getBundle()
+        val casesById = bundle.cases.associateBy { it.id }
+
+        var advanced = simulationEngine.advance(current, now, bundle.dailyEvents.config)
+        advanced = smsEngine.processIncomingAndTimeouts(
+            state = advanced,
+            nowMillis = now,
+            poolMessages = bundle.poolMessages,
+            casesById = casesById,
+            forceTriggerPool = false
+        )
+        advanced = crisisAndRehabEngine.syncPendingMarkers(advanced, bundle.dailyEvents, now)
+
         return if (advanced != current) commit(advanced) else current
+    }
+
+    fun remainingCaseWaitMinutes(state: GameState = _state.value): Long {
+        val active = state.activeCase ?: return 0L
+        val now = clock.nowMillis(state.debugOffsetMillis)
+        return caseEngine.remainingWaitMinutes(active, now)
+    }
+
+    fun openOrEnterCurrentCaseNode(): CaseTransitionResult {
+        val synced = syncRealTime()
+        val active = synced.activeCase ?: return CaseTransitionResult(synced, null)
+        val caseDef = contentRepository.findCaseById(active.caseId)
+            ?: return CaseTransitionResult(synced, null)
+        val res = caseEngine.enterPendingNodeIfReady(synced, caseDef)
+        if (res.newState != synced) {
+            commit(res.newState)
+        }
+        return res
+    }
+
+    fun markCaseStepReadyNotified(nodeId: String): GameState {
+        val current = _state.value
+        val active = current.activeCase ?: return current
+        if (active.notifiedReadyNodeId == nodeId) return current
+        return commit(current.copy(activeCase = active.copy(notifiedReadyNodeId = nodeId)))
+    }
+
+    fun getBingeStatus(state: GameState = _state.value): BingeStatusInfo {
+        val now = clock.nowMillis(state.debugOffsetMillis)
+        return crisisAndRehabEngine.evaluateBingeStatus(
+            state = state,
+            pack = contentRepository.getBundle().dailyEvents,
+            nowMillis = now
+        )
+    }
+
+    fun getRehabStatus(state: GameState = _state.value): RehabStatusInfo {
+        val now = clock.nowMillis(state.debugOffsetMillis)
+        return crisisAndRehabEngine.evaluateRehabStatus(
+            state = state,
+            pack = contentRepository.getBundle().dailyEvents,
+            nowMillis = now
+        )
+    }
+
+    fun applyCrisisChoice(crisis: CrisisSceneDef, choice: CrisisChoiceDef): CrisisResolutionResult {
+        val synced = syncRealTime()
+        val now = clock.nowMillis(synced.debugOffsetMillis)
+        val pack = contentRepository.getBundle().dailyEvents
+        val res = crisisAndRehabEngine.applyCrisisChoice(synced, pack, crisis, choice, now)
+        val marked = crisisAndRehabEngine.syncPendingMarkers(res.newState, pack, now)
+        commit(marked)
+        return res.copy(newState = marked)
+    }
+
+    fun applyRehabChoice(choice: RehabChoiceDef): CrisisResolutionResult {
+        val synced = syncRealTime()
+        val now = clock.nowMillis(synced.debugOffsetMillis)
+        val pack = contentRepository.getBundle().dailyEvents
+        val res = crisisAndRehabEngine.applyRehabChoice(synced, pack, choice, now)
+        val marked = crisisAndRehabEngine.syncPendingMarkers(res.newState, pack, now)
+        commit(marked)
+        return res.copy(newState = marked)
     }
 
     fun completeOnboarding(): GameState {
@@ -61,7 +164,8 @@ class GameRepository(
         var next = current.copy(
             onboardingCompleted = true,
             lastUpdatedMillis = now,
-            stageEnteredAtMillis = now
+            stageEnteredAtMillis = now,
+            lastPoolSmsMillis = now
         ).appendJournal(now, "Дождливый вечер в Осло. Харри возвращается к работе.", "EVENT")
 
         val onboardingMsg = contentRepository.getBundle().poolMessages
@@ -208,6 +312,8 @@ class GameRepository(
     fun dismissPendingAlert(): GameState =
         commit(_state.value.copy(pendingAlertText = null))
 
+    // --- Debug Panel Operations ---
+
     fun debugShiftHours(hours: Int): GameState {
         val current = _state.value
         val shifted = current.copy(debugOffsetMillis = current.debugOffsetMillis + hours * 3_600_000L)
@@ -215,27 +321,34 @@ class GameRepository(
         return syncRealTime()
     }
 
-    fun debugResetCooldowns(): GameState =
-        commit(_state.value.copy(cooldowns = emptyMap()))
+    fun debugResetCooldowns(): GameState {
+        val current = _state.value
+        val updatedCase = current.activeCase?.copy(nextStepAvailableAtMillis = 0L)
+        return commit(current.copy(cooldowns = emptyMap(), activeCase = updatedCase))
+    }
 
     fun debugForceAlcoholStage(stage: AlcoholStage): GameState {
         val synced = syncRealTime()
         val now = clock.nowMillis(synced.debugOffsetMillis)
+        val pack = contentRepository.getBundle().dailyEvents
         val next = when (stage) {
             AlcoholStage.BINGE -> synced.copy(
                 alcoholStage = AlcoholStage.BINGE,
                 stageEnteredAtMillis = now - 5 * 3_600_000L,
+                bingeRecoverySteps = 0,
+                triggeredCrisisIdsInCurrentBinge = emptyList(),
                 stress = 92,
                 isSleeping = false,
-                pendingAlertText = "[DEBUG] Активирован запой."
+                pendingAlertText = "[DEBUG] Активирован запой — доступно кризисное событие."
             )
             AlcoholStage.REHAB -> synced.copy(
                 alcoholStage = AlcoholStage.REHAB,
-                stageEnteredAtMillis = now,
+                stageEnteredAtMillis = now - 3 * 3_600_000L,
                 rehabCheckpointsDone = 0,
+                lastRehabCheckpointMillis = now - 3 * 3_600_000L,
                 isSleeping = false,
                 activeCase = synced.activeCase?.copy(pausedForRehab = true),
-                pendingAlertText = "[DEBUG] Харри отправлен в клинику."
+                pendingAlertText = "[DEBUG] Харри в клинике — доступен 1-й этап восстановления."
             )
             AlcoholStage.DRINKING -> synced.copy(
                 alcoholStage = AlcoholStage.DRINKING,
@@ -246,6 +359,11 @@ class GameRepository(
             AlcoholStage.SOBER -> synced.copy(
                 alcoholStage = AlcoholStage.SOBER,
                 stageEnteredAtMillis = now,
+                bingeRecoverySteps = 0,
+                triggeredCrisisIdsInCurrentBinge = emptyList(),
+                rehabCheckpointsDone = 0,
+                pendingCrisisId = null,
+                pendingRehabCheckpointId = null,
                 stress = 30,
                 health = 80,
                 energy = 80,
@@ -255,34 +373,22 @@ class GameRepository(
                 activeCase = synced.activeCase?.copy(pausedForRehab = false)
             )
         }
-        return commit(next)
+        return commit(crisisAndRehabEngine.syncPendingMarkers(next, pack, now))
     }
 
-    fun debugSendTestSms(): GameState {
+    fun debugTriggerPoolSms(): GameState {
         val synced = syncRealTime()
         val now = clock.nowMillis(synced.debugOffsetMillis)
-        val testItem = SmsMessageItem(
-            id = "debug_sms_$now",
-            text = "Харри, ты опять пропал? Ответь, когда выйдешь из участка.",
-            isFromContact = true,
-            timestampMillis = now,
-            isRead = false,
-            ignoreDeadlineMillis = now + 3 * 3_600_000L,
-            replies = listOf(
-                SmsReplyOption("dbg_ok", "Жив, скоро буду.", "Хорошо. Жду.", logText = "[DEBUG] Ответ на тестовое SMS."),
-                SmsReplyOption("dbg_no", "Занят делом.", "Как всегда.", logText = "[DEBUG] Сухой ответ на тестовое SMS.")
-            )
+        val bundle = contentRepository.getBundle()
+        val casesById = bundle.cases.associateBy { it.id }
+        val updated = smsEngine.processIncomingAndTimeouts(
+            state = synced,
+            nowMillis = now,
+            poolMessages = bundle.poolMessages,
+            casesById = casesById,
+            forceTriggerPool = true
         )
-        return commit(
-            CaseEngine.appendIncomingSms(
-                state = synced,
-                threadId = "ivana",
-                contactName = "Ивана",
-                senderId = "ivana",
-                silhouette = null,
-                item = testItem
-            )
-        )
+        return commit(updated)
     }
 
     fun debugResetStats(): GameState {
@@ -298,35 +404,15 @@ class GameRepository(
                 philipRelation = 70,
                 ellenRelation = 70,
                 alcoholStage = AlcoholStage.SOBER,
+                bingeRecoverySteps = 0,
+                triggeredCrisisIdsInCurrentBinge = emptyList(),
+                rehabCheckpointsDone = 0,
+                pendingCrisisId = null,
+                pendingRehabCheckpointId = null,
                 isSmoking = false,
                 isSleeping = false,
                 pendingAlertText = null
             )
         )
-    }
-
-    private fun processIgnoredSmsTimeouts(state: GameState, nowMillis: Long): GameState {
-        var next = state
-        var changed = false
-        val updatedThreads = state.smsThreads.map { thread ->
-            val updatedMsgs = thread.messages.map { msg ->
-                if (msg.isFromContact && !msg.isAnswered && !msg.isIgnored &&
-                    msg.ignoreDeadlineMillis != null && nowMillis >= msg.ignoreDeadlineMillis
-                ) {
-                    changed = true
-                    msg.ignorePenalty?.let { pen ->
-                        next = next.applyEffects(pen.effects)
-                        if (pen.logText.isNotBlank()) {
-                            next = next.appendJournal(nowMillis, pen.logText, "SMS")
-                        }
-                    }
-                    msg.copy(isIgnored = true, isRead = true)
-                } else {
-                    msg
-                }
-            }
-            thread.copy(messages = updatedMsgs)
-        }
-        return if (changed) next.copy(smsThreads = updatedThreads) else state
     }
 }

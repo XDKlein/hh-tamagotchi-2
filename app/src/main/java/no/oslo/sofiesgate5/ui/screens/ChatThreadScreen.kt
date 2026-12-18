@@ -37,11 +37,13 @@ import no.oslo.sofiesgate5.ui.theme.NoirSlate
 import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
 import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
+import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 
 @Composable
 fun ChatThreadScreen(
     thread: SmsThreadState,
     formatTime: (Long) -> String,
+    remainingMinutesUntil: (Long) -> Long,
     onReply: (messageId: String, reply: SmsReplyOption) -> Unit,
     onBack: () -> Unit
 ) {
@@ -71,11 +73,16 @@ fun ChatThreadScreen(
                 color = NoirAmber,
                 modifier = Modifier.clickable { onBack() }
             )
-            Text(
-                text = thread.contactName,
-                style = MaterialTheme.typography.titleMedium,
-                color = NoirTextPrimary
-            )
+            Column {
+                Text(thread.contactName, style = MaterialTheme.typography.titleMedium, color = NoirTextPrimary)
+                val roleHint = when (thread.senderId.lowercase()) {
+                    "ivana" -> "Психолог, Барнехус"
+                    "philip" -> "Сын Иваны"
+                    "ellen" -> "Полиция Осло"
+                    else -> "Служебный / внешний контакт"
+                }
+                Text(roleHint, style = MaterialTheme.typography.labelSmall, color = NoirTextMuted)
+            }
         }
 
         LazyColumn(
@@ -94,7 +101,11 @@ fun ChatThreadScreen(
                             .fillMaxWidth(0.84f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(bg)
-                            .border(1.dp, NoirBorder, RoundedCornerShape(10.dp))
+                            .border(
+                                1.dp,
+                                if (msg.isIgnored) NoirCrimson else NoirBorder,
+                                RoundedCornerShape(10.dp)
+                            )
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -103,17 +114,9 @@ fun ChatThreadScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = formatTime(msg.timestampMillis),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NoirTextMuted
-                            )
+                            Text(formatTime(msg.timestampMillis), style = MaterialTheme.typography.labelSmall, color = NoirTextMuted)
                             if (msg.isIgnored) {
-                                Text(
-                                    text = "Проигнорировано",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NoirCrimson
-                                )
+                                Text("Проигнорировано", style = MaterialTheme.typography.labelSmall, color = NoirCrimson)
                             }
                         }
                     }
@@ -130,22 +133,28 @@ fun ChatThreadScreen(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "ВЫБЕРИ ОТВЕТ:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NoirAmber
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("ВЫБЕРИ ОТВЕТ:", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    pendingReplyMsg.ignoreDeadlineMillis?.let { dl ->
+                        val rem = remainingMinutesUntil(dl)
+                        Text(
+                            text = "Ответить за ${GameViewModel.formatMinutes(rem)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (rem <= 60) NoirCrimson else NoirTextSecondary
+                        )
+                    }
+                }
                 pendingReplyMsg.replies.forEach { reply ->
                     OutlinedButton(
                         onClick = { onReply(pendingReplyMsg.id, reply) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(
-                            text = reply.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NoirTextPrimary
-                        )
+                        Text(reply.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary)
                     }
                 }
             }

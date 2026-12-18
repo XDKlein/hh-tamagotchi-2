@@ -11,11 +11,14 @@ import no.oslo.sofiesgate5.core.time.ClockProvider
 import no.oslo.sofiesgate5.core.time.SystemClockProvider
 import no.oslo.sofiesgate5.data.repository.ContentRepository
 import no.oslo.sofiesgate5.data.repository.GameRepository
+import no.oslo.sofiesgate5.data.storage.CustomContentManager
 import no.oslo.sofiesgate5.data.storage.GameStateStore
 import no.oslo.sofiesgate5.domain.CaseEngine
 import no.oslo.sofiesgate5.domain.CooldownManager
+import no.oslo.sofiesgate5.domain.CrisisAndRehabEngine
 import no.oslo.sofiesgate5.domain.HarryVisualStateResolver
 import no.oslo.sofiesgate5.domain.SimulationEngine
+import no.oslo.sofiesgate5.domain.SmsEngine
 import no.oslo.sofiesgate5.widget.HarryPhoneWidgetUpdater
 
 class AppContainer(private val appContext: Context) {
@@ -25,10 +28,13 @@ class AppContainer(private val appContext: Context) {
     val clockProvider: ClockProvider = SystemClockProvider()
     val assetResolver: AssetResolver = AssetResolver(appContext)
     val gameStateStore: GameStateStore = GameStateStore(appContext)
+    val customContentManager: CustomContentManager = CustomContentManager(appContext)
     val contentRepository: ContentRepository = ContentRepository(appContext)
     val simulationEngine: SimulationEngine = SimulationEngine(clockProvider)
     val cooldownManager: CooldownManager = CooldownManager(clockProvider)
     val caseEngine: CaseEngine = CaseEngine(clockProvider)
+    val smsEngine: SmsEngine = SmsEngine(clockProvider)
+    val crisisAndRehabEngine: CrisisAndRehabEngine = CrisisAndRehabEngine()
     val visualStateResolver: HarryVisualStateResolver = HarryVisualStateResolver(clockProvider)
     val notificationHelper: NoirNotificationHelper = NoirNotificationHelper(appContext, clockProvider)
 
@@ -38,7 +44,9 @@ class AppContainer(private val appContext: Context) {
         clock = clockProvider,
         simulationEngine = simulationEngine,
         cooldownManager = cooldownManager,
-        caseEngine = caseEngine
+        caseEngine = caseEngine,
+        smsEngine = smsEngine,
+        crisisAndRehabEngine = crisisAndRehabEngine
     ).apply {
         onWidgetSyncRequested = {
             appScope.launch {

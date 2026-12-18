@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_03_schroder_glass",
+  "order": 3,
+  "title": "Битое стекло в «Шрёдере»",
+  "subtitle": "Задний двор бара на Санкт-Хансхаугене",
+  "synopsis": "В подсобке любимого бара Харри найден мёртвым бывший полицейский информатор Кнут Сольберг. В его бокале — следы промышленного антифриза, смешанного с дешёвым бурбоном.",
+  "entryNodeId": "c3_n01_bar",
+  "insightProcConfig": {
+    "chance": 0.1,
+    "conditionMode": "OR",
+    "minStress": 75,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 1
+  },
+  "npcs": [
+    {
+      "id": "waitress_maja",
+      "displayName": "Майя",
+      "role": "Официантка «Шрёдера»",
+      "silhouette": "npc_female"
+    },
+    {
+      "id": "coroner_holm",
+      "displayName": "Токсиколог",
+      "role": "Судмедэкспертиза Осло",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "dealer_lars",
+      "displayName": "Ларс Крог",
+      "role": "Поставщик из Грёнланда",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "insider_anon",
+      "displayName": "Сброшенный вызов",
+      "role": "Анонимная подсказка",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": [
+    "c3_clue_glass"
+  ],
+  "clueCatalog": [
+    {
+      "id": "c3_clue_glass",
+      "title": "Бокал со сладким привкусом",
+      "description": "Кнут пил за угловым столиком. На донышке — этиленгликоль. Убийца подлил его, пока Кнут выходил курить.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "c3_clue_receipt",
+      "title": "Салфетка с номером машины",
+      "description": "Майя спрятала салфетку, которую Кнут сжимал перед смертью: последние цифры номера фургона из Грёнланда.",
+      "category": "TESTIMONY"
+    },
+    {
+      "id": "c3_clue_toxic",
+      "title": "Токсикология и время смерти",
+      "description": "Смертельная доза подействовала за сорок минут. Кто-то из зала сидел с Кнутом до самого закрытия.",
+      "category": "FORENSIC"
+    },
+    {
+      "id": "c3_clue_warehouse_key",
+      "title": "Ключ от гаража в Грёнланде",
+      "description": "В кармане куртки Ларса Крога найден ключ от гаража, где хранились канистры с техническим спиртом и антифризом.",
+      "category": "LEAD"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c03_ivana_bar",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "senderName": "Ивана",
+      "silhouette": null,
+      "triggerNodeId": "c3_n01_bar",
+      "delayMinutes": 20,
+      "importance": "NORMAL",
+      "text": "Эллен сказала, что твоё новое дело — прямо в «Шрёдере». Пожалуйста, не оставайся там после осмотра.",
+      "unlockClueIds": [],
+      "ignoreTimeoutMinutes": 200,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -7,
+          "stress": 6
+        },
+        "logText": "Харри не ответил Иване, когда работал по делу в «Шрёдере»."
+      },
+      "replies": [
+        {
+          "id": "r_c3_iv1",
+          "text": "Я там только по службе. Закончу и сразу уйду.",
+          "followUpText": "Верю тебе. Напиши, когда выйдешь оттуда.",
+          "effects": {
+            "ivana": 5,
+            "stress": -4
+          },
+          "logText": "Харри пообещал Иване не задерживаться в «Шрёдере»."
+        },
+        {
+          "id": "r_c3_iv2",
+          "text": "Не контролируй каждый мой шаг.",
+          "followUpText": "Я не контролирую, Харри. Я просто помню, чем это заканчивается.",
+          "effects": {
+            "ivana": -6,
+            "stress": 5
+          },
+          "logText": "Харри резко ответил Иване на её тревогу из-за бара."
+        }
+      ]
+    },
+    {
+      "id": "sms_c03_anon_garage",
+      "threadId": "case_03_insider",
+      "senderId": "insider_anon",
+      "senderName": "Неизвестный номер",
+      "silhouette": "npc_unknown",
+      "triggerNodeId": "c3_n03_dead_end",
+      "delayMinutes": 10,
+      "importance": "URGENT",
+      "text": "Кнут продавал Ларса полиции два года назад. Ищи синий фургон за рынком в Грёнланде, пока он не сжёг гараж.",
+      "unlockClueIds": [
+        "c3_clue_warehouse_key"
+      ],
+      "replies": [
+        {
+          "id": "r_c3_an1",
+          "text": "Кто ты и откуда это знаешь?",
+          "followUpText": "Считай, что я не люблю отравителей.",
+          "effects": {
+            "stress": 4
+          },
+          "logText": "Анонимный информатор навёл Харри на гараж в Грёнланде."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c3_n01_bar",
+      "stageTitle": "Запах бурбона и беды",
+      "background": "bg_bar_schroder",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c3_clue_toxic"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "sad",
+          "text": "Стоять за своим привычным столиком в «Шрёдере» с резиновыми перчатками — худшая ирония недели. Кнут знал, что его ищут."
+        },
+        {
+          "speakerId": "waitress_maja",
+          "emotion": "normal",
+          "text": "«Он сидел тут тихо, Харри. Потом подошёл какой-то тип в кожаной куртке, они перекинулись парой слов — и Кнут побледнел»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c3_ch_maja_calm",
+          "text": "Спокойно расспросить Майю и проверить мусорку за стойкой",
+          "effects": {
+            "stress": 6,
+            "energy": -8
+          },
+          "nextNodeId": "c3_n02_gronland",
+          "logText": "Майя передала Харри салфетку, которую Кнут уронил за стойкой.",
+          "waitMinutes": 120
+        },
+        {
+          "id": "c3_ch_raid_fast",
+          "text": "Сразу рвануть по старым точкам информатора (Здоровье ≥ 50)",
+          "check": {
+            "stat": "health",
+            "operator": "GTE",
+            "threshold": 50,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -14,
+            "stress": 10
+          },
+          "nextNodeId": "c3_n02_gronland",
+          "failNodeId": "c3_n03_dead_end",
+          "insightProcNodeId": "c3_n99_insight",
+          "logText": "Харри пошёл по старым связям Кнута без ожидания экспертизы.",
+          "waitMinutes": 150
+        }
+      ]
+    },
+    {
+      "id": "c3_n02_gronland",
+      "stageTitle": "Гаражи Грёнланда",
+      "background": "bg_crime_alley",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c3_clue_receipt"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Номер с салфетки пробился: фургон оформлен на Ларса Крога. Две судимости за контрабанду спирта."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Он не просто отравил Кнута — он хотел, чтобы это списали на палёную выпивку. Берём его прямо у гаража."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c3_ch_arrest",
+          "text": "Перекрыть выезд и задержать Ларса Крога",
+          "effects": {
+            "energy": -12,
+            "stress": 9
+          },
+          "nextNodeId": "c3_n04_solved",
+          "logText": "Харри и Эллен вышли на гараж Ларса Крога в Грёнланде.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c3_n03_dead_end",
+      "stageTitle": "Пустая засада",
+      "background": "bg_oslo_street",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [
+        {
+          "clueId": "c3_clue_glass",
+          "newDescription": "Уличные дилеры ни при чём: яд был подмешан точечно, из мести за старый слив полиции.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Ноги гудят, ниточка оборвалась. Пока мы трясли мелких барыг, отравитель успел подчистить следы в баре."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Переведи дух, Харри. Пришло анонимное сообщение про синий фургон — у нас ещё есть шанс его перехватить."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c3_ch_late_catch",
+          "text": "Мчаться к рынку Грёнланда по наводке",
+          "effects": {
+            "reputation": -9,
+            "stress": 12,
+            "energy": -10
+          },
+          "nextNodeId": "c3_n04_solved",
+          "logText": "Харри нагнал упущенное время и выехал к гаражам Грёнланда.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c3_n04_solved",
+      "stageTitle": "Конец партии",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c3_clue_warehouse_key"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "dealer_lars",
+          "emotion": "normal",
+          "text": "«Кнут сам напросился! Стукачи в Осло долго не живут, инспектор»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«А отравители сидят долго, Ларс. Подписывай протокол»."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "c3_n99_insight",
+      "stageTitle": "Знакомый привкус",
+      "background": "bg_bar_schroder",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": [
+        "c3_clue_warehouse_key"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "Сквозь туман в висках всплывает старый протокол: Ларс Крог уже грозил Кнуту антифризом в допросной два года назад. Даже ехать наугад не нужно — я знаю, где его гараж."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Взяли тёпленьким с канистрой в руках. Тебе нужен сон, Харри, иначе следующий протокол будут писать про тебя."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 15,
+      "stress": -14
+    },
+    "insightEffects": {
+      "reputation": 8,
+      "stress": -5
+    },
+    "archiveSummary": "Отравление информатора Кнута Сольберга в баре «Шрёдер» раскрыто. Ларс Крог арестован."
+  }
+}

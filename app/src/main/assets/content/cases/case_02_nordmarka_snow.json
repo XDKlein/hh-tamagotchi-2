@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_02_nordmarka_snow",
+  "order": 2,
+  "title": "Следы на Нордмарке",
+  "subtitle": "Лыжная просека у озера Согнсванн",
+  "synopsis": "Утром на краю леса Нордмарка лыжники нашли тело окружного судьи Сверре Лина. Смерть наступила от удара по затылку, но рядом с телом — только одна пара следов.",
+  "entryNodeId": "c2_n01_forest",
+  "insightProcConfig": {
+    "chance": 0.09,
+    "conditionMode": "OR",
+    "minStress": 78,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 2
+  },
+  "npcs": [
+    {
+      "id": "forensic_beate",
+      "displayName": "Криминалист Крипос",
+      "role": "Судебная экспертиза",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "widow_astrid",
+      "displayName": "Астрид Лин",
+      "role": "Вдова судьи",
+      "silhouette": "npc_female"
+    },
+    {
+      "id": "broker_henrik",
+      "displayName": "Хенрик Даль",
+      "role": "Деловой партнёр жертвы",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "stalker_sms",
+      "displayName": "Неизвестный",
+      "role": "Предоплаченная SIM",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": [
+    "c2_clue_watch"
+  ],
+  "clueCatalog": [
+    {
+      "id": "c2_clue_watch",
+      "title": "Остановившиеся часы судьи",
+      "description": "Стекло разбито, стрелки замерли на 21:40. Судья всегда бегал по просеке только по утрам.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "c2_clue_wax",
+      "title": "Синяя лыжная мазь",
+      "description": "На куртке судьи следы редкой гоночной мази, которую закупают только для закрытого клуба в Хольменколлене.",
+      "category": "FORENSIC"
+    },
+    {
+      "id": "c2_clue_alibi_broken",
+      "title": "Чек с заправки у Маестуа",
+      "description": "Хенрик Даль соврал про ужин в центре: камера АЗС сняла его внедорожник у въезда в Нордмарку в 21:15.",
+      "category": "LEAD"
+    },
+    {
+      "id": "c2_clue_blackmail",
+      "title": "Письмо о шантаже",
+      "description": "Вдова призналась: судья готовился пересмотреть дело о банкротстве строительной фирмы Даля.",
+      "category": "TESTIMONY"
+    },
+    {
+      "id": "c2_clue_second_victim",
+      "title": "Угроза вдове",
+      "description": "После ошибки следствия вдова получила пустой конверт с лыжной перчаткой внутри.",
+      "category": "LEAD"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c02_ellen_wax",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "senderName": "Эллен",
+      "silhouette": "npc_female",
+      "triggerNodeId": "c2_n02_widow",
+      "delayMinutes": 10,
+      "importance": "NORMAL",
+      "text": "Харри, лаборатория пробила мазь с куртки судьи — клубная партия из Хольменколлена. В списке членов клуба есть его партнёр Хенрик Даль.",
+      "unlockClueIds": [
+        "c2_clue_wax"
+      ],
+      "replies": [
+        {
+          "id": "r_c2_el1",
+          "text": "Отлично, пробей его машину по камерам у Согнсванна.",
+          "followUpText": "Уже запросила. Скину, как придёт ответ.",
+          "effects": {
+            "ellen": 4,
+            "stress": -2
+          },
+          "logText": "Эллен нашла связь по редкой лыжной мази."
+        }
+      ]
+    },
+    {
+      "id": "sms_c02_anon_warning",
+      "threadId": "case_02_stalker",
+      "senderId": "stalker_sms",
+      "senderName": "Неизвестный",
+      "silhouette": "npc_unknown",
+      "triggerNodeId": "c2_n03_wrong_widow",
+      "delayMinutes": 5,
+      "importance": "URGENT",
+      "text": "Снег в Нордмарке заметает всё, инспектор. А вы тратите время на женщину, которая плакала дома.",
+      "unlockClueIds": [
+        "c2_clue_second_victim"
+      ],
+      "replies": [
+        {
+          "id": "r_c2_an1",
+          "text": "Не трогай Астрид Лин.",
+          "followUpText": "Тогда поторопись.",
+          "effects": {
+            "stress": 10
+          },
+          "logText": "Преступник связался с Харри и намекнул на угрозу вдове судьи."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c2_n01_forest",
+      "stageTitle": "Просека в Нордмарке",
+      "background": "bg_crime_forest",
+      "backgroundNight": "bg_crime_forest",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "forensic_beate",
+          "emotion": "normal",
+          "text": "Удар нанесён тяжёлой лыжной палкой или трубой. Убийца ушёл на лыжах по накатанной колее — поэтому пеших следов нет."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Часы встали в 21:40. Никто не выходит на прогулку в Нордмарку в темноте без важной встречи."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c2_ch_widow",
+          "text": "Поехать к вдове Астрид Лин и узнать, с кем он встречался",
+          "effects": {
+            "energy": -8,
+            "stress": 4
+          },
+          "nextNodeId": "c2_n02_widow",
+          "logText": "Харри поехал опрашивать вдову судьи Астрид Лин.",
+          "waitMinutes": 120
+        },
+        {
+          "id": "c2_ch_rush_widow",
+          "text": "Надавить на вдову прямо на опознании — проверить версию домашнего убийства (Стресс ≤ 60)",
+          "check": {
+            "stat": "stress",
+            "operator": "LTE",
+            "threshold": 60,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "stress": 10,
+            "energy": -10
+          },
+          "nextNodeId": "c2_n02_widow",
+          "failNodeId": "c2_n03_wrong_widow",
+          "insightProcNodeId": "c2_n99_insight",
+          "logText": "Харри провёл жёсткий опрос вдовы на опознании.",
+          "waitMinutes": 150
+        }
+      ]
+    },
+    {
+      "id": "c2_n02_widow",
+      "stageTitle": "Показания вдовы",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c2_clue_blackmail"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "widow_astrid",
+          "emotion": "normal",
+          "text": "«Сверре получил звонок в девять вечера. Он назвал имя Хенрика и вышел в коридор, чтобы я не слышала. Они ругались из-за старого дела о стройке»."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Хенрик Даль уже нанял лучшего адвоката в Осло. Нам нужна железная улика, иначе он выйдет через час."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c2_ch_cameras",
+          "text": "Проверить ночные камеры АЗС у въезда в лес (Бодрость ≥ 35)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 35,
+            "hidden": true,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -12,
+            "stress": 8
+          },
+          "nextNodeId": "c2_n04_confront_henrik",
+          "failNodeId": "c2_n03_wrong_widow",
+          "insightProcNodeId": "c2_n99_insight",
+          "logText": "Харри перебрал записи с ночных камер у въезда в Нордмарку.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c2_n03_wrong_widow",
+      "stageTitle": "Потерянный день",
+      "background": "bg_office_night",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c2_clue_second_victim"
+      ],
+      "updatesClues": [
+        {
+          "clueId": "c2_clue_watch",
+          "newDescription": "Алиби вдовы подтверждено соседями. В 21:40 судья встречался у просеки со своим деловым партнёром.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Проклятье. Мы зря держали вдову, а Хенрик успел подбросить ей угрозу. Если не прижмём его сейчас — она следующая."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Я нашла чек с заправки у Маестуа. Его внедорожник был у леса в 21:15. Едем за ним."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c2_ch_recover",
+          "text": "Поднять ордер и доставить Хенрика Даля в допросную",
+          "effects": {
+            "reputation": -8,
+            "stress": 12,
+            "energy": -10
+          },
+          "nextNodeId": "c2_n04_confront_henrik",
+          "logText": "После промаха с версией вдовы Харри и Эллен вышли на машину Хенрика Даля.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c2_n04_confront_henrik",
+      "stageTitle": "Допрос Хенрика Даля",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c2_clue_alibi_broken"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "broker_henrik",
+          "emotion": "normal",
+          "text": "«Это совпадение! Половина Осло ездит мимо Маестуа!»"
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«Но не у половины Осло в багажнике лежит сломанная палка и синяя мазь Хольменколлена, Хенрик. Адвокат тебе уже не поможет»."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "c2_n99_insight",
+      "stageTitle": "Холодное озарение",
+      "background": "bg_crime_forest",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": [
+        "c2_clue_alibi_broken"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "Голова раскалывается, но картина вспыхивает целиком: одна лыжня, клубная мазь, звонок ровно в девять. Убийца знал привычки судьи и заманил его на тёмную просеку. Это Хенрик Даль."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Ты опять попал в яблочко на чистом упрямстве, Харри. Патруль взял его прямо на выезде к аэропорту."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 14,
+      "stress": -12
+    },
+    "insightEffects": {
+      "reputation": 9,
+      "stress": -4
+    },
+    "archiveSummary": "Убийство судьи Сверре Лина в Нордмарке раскрыто. Задержан его партнёр Хенрик Даль."
+  }
+}

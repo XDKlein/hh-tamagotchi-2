@@ -42,8 +42,11 @@ data class GameState(
     val smsThreads: List<SmsThreadState> = emptyList(),
     val firedPoolMessageIds: Map<String, Long> = emptyMap(),
     val firedCaseMessageIds: List<String> = emptyList(),
+    val scheduledCaseMessages: List<ScheduledCaseMessage> = emptyList(),
+    val lastPoolSmsMillis: Long = 0L,
 
     val pendingCrisisId: String? = null,
+    val pendingRehabCheckpointId: String? = null,
     val pendingAlertText: String? = null,
 
     val journal: List<JournalEntry> = emptyList(),
@@ -81,7 +84,7 @@ data class GameState(
 
     fun appendJournal(timestampMillis: Long, text: String, category: String = "EVENT"): GameState {
         if (text.isBlank()) return this
-        val updated = (listOf(JournalEntry(timestampMillis, text, category)) + journal).take(120)
+        val updated = (listOf(JournalEntry(timestampMillis, text, category)) + journal).take(160)
         return copy(journal = updated)
     }
 
@@ -89,6 +92,13 @@ data class GameState(
         thread.messages.count { it.isFromContact && !it.isRead }
     }
 }
+
+@Serializable
+data class ScheduledCaseMessage(
+    val caseId: String,
+    val messageId: String,
+    val deliverAtMillis: Long
+)
 
 @Serializable
 data class CooldownRecord(
@@ -105,7 +115,11 @@ data class ActiveCaseState(
     val visitedNodeIds: List<String> = emptyList(),
     val errorCount: Int = 0,
     val insomniaBonusReady: Boolean = false,
-    val pausedForRehab: Boolean = false
+    val pausedForRehab: Boolean = false,
+    val nextStepAvailableAtMillis: Long = 0L,
+    val waitingReason: String = "",
+    val pendingNodeEntry: Boolean = false,
+    val notifiedReadyNodeId: String? = null
 )
 
 @Serializable

@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_06_akerselva_echo",
+  "order": 6,
+  "title": "Эхо Акерсельвы",
+  "subtitle": "Три моста вдоль реки в дождливом Осло",
+  "synopsis": "У старого моста через Акерсельву найдено тело антиквара с аккуратно вырезанной на ладони римской цифрой II. Точно такую же метку «I» Харри видел в нераскрытом деле трёхлетней давности.",
+  "entryNodeId": "c6_n01_night_office",
+  "insightProcConfig": {
+    "chance": 0.1,
+    "conditionMode": "OR",
+    "minStress": 75,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 2
+  },
+  "npcs": [
+    {
+      "id": "chief_hagen",
+      "displayName": "Гуннар Хаген",
+      "role": "Начальник убойного отдела",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "archivist_eva",
+      "displayName": "Ева Линд",
+      "role": "Архивариус полиции",
+      "silhouette": "npc_female"
+    },
+    {
+      "id": "sculptor_erik",
+      "displayName": "Эрик Валле",
+      "role": "Реставратор и бывший свидетель",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "echo_killer",
+      "displayName": "Эхо",
+      "role": "Серийный убийца",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": [
+    "c6_clue_mark"
+  ],
+  "clueCatalog": [
+    {
+      "id": "c6_clue_mark",
+      "title": "Метка «II» и старое досье",
+      "description": "Почерк полностью совпадает с висяком трёхлетней давности. Обе жертвы покупали предметы с одного закрытого аукциона.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "c6_clue_paint",
+      "title": "Пигмент свинцовых белил",
+      "description": "Под ногтями жертвы — редкий реставрационный пигмент, запрещённый в свободной продаже с 1990-х.",
+      "category": "FORENSIC"
+    },
+    {
+      "id": "c6_clue_list",
+      "title": "Список третьего моста",
+      "description": "В архиве нашёлся третий покупатель того же лота — он живёт в двух кварталах от Софиес гате.",
+      "category": "LEAD"
+    },
+    {
+      "id": "c6_clue_witness_lie",
+      "title": "Подложный протокол 2023 года",
+      "description": "Реставратор Эрик Валле проходил по первому делу свидетелем и сам подкинул полиции ложное описание машины.",
+      "category": "TESTIMONY"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c06_killer_hello",
+      "threadId": "case_06_echo",
+      "senderId": "echo_killer",
+      "senderName": "Эхо",
+      "silhouette": "npc_unknown",
+      "triggerNodeId": "c6_n01_night_office",
+      "delayMinutes": 10,
+      "importance": "URGENT",
+      "text": "Три года тишины, инспектор Холе. Вы всё ещё живёте на Софиес гате? Третья метка будет ближе к вашему дому.",
+      "unlockClueIds": [],
+      "replies": [
+        {
+          "id": "r_c6_k1",
+          "text": "Встретимся у моста. Оставь остальных в покое.",
+          "followUpText": "Сначала докажите, что вы помните, кто лгал вам в первый раз.",
+          "effects": {
+            "stress": 10
+          },
+          "logText": "Убийца «Эхо» вышел на прямой контакт с Харри и упомянул Софиес гате."
+        },
+        {
+          "id": "r_c6_k2",
+          "text": "Твой номер уже на пеленге.",
+          "followUpText": "Как предсказуемо.",
+          "effects": {
+            "stress": 6
+          },
+          "logText": "Харри ответил на провокацию серийного убийцы."
+        }
+      ]
+    },
+    {
+      "id": "sms_c06_ellen_backup",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "senderName": "Эллен",
+      "silhouette": "npc_female",
+      "triggerNodeId": "c6_n02_archive",
+      "delayMinutes": 10,
+      "importance": "URGENT",
+      "text": "Харри, я подняла старые протоколы! Эрик Валле работает с антикварными белилами — те же частицы нашли под ногтями жертвы.",
+      "unlockClueIds": [
+        "c6_clue_paint"
+      ],
+      "replies": [
+        {
+          "id": "r_c6_el1",
+          "text": "Едем к третьему мосту, он уже там. Без тебя не полезу.",
+          "followUpText": "Наконец-то здравый смысл. Выезжаю через три минуты!",
+          "effects": {
+            "ellen": 8,
+            "stress": -5
+          },
+          "logText": "Харри и Эллен скоординировали засаду у третьего моста Акерсельвы."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c6_n01_night_office",
+      "stageTitle": "Призрак из архива",
+      "background": "bg_office_night",
+      "backgroundNight": "bg_office_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "chief_hagen",
+          "emotion": "normal",
+          "text": "Пресса уже вспомнила твоё старое нераскрытое дело, Холе. Если появится третья жертва — отдел разнесут в пух и прах."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "smoking",
+          "text": "Он три года ждал, пока пыль осядет. Нужно поднять архив первого убийства — мы что-то упустили прямо перед носом."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c6_ch_archive",
+          "text": "Перерыть архив 2023 года с Евой Линд и сравнить всех свидетелей",
+          "effects": {
+            "energy": -12,
+            "stress": 8
+          },
+          "nextNodeId": "c6_n02_archive",
+          "logText": "Харри поднял архивные тома первого убийства на Акерсельве.",
+          "waitMinutes": 120
+        },
+        {
+          "id": "c6_ch_stakeout",
+          "text": "Сразу выставить патрули на мостах вслепую (Доверие ≥ 60)",
+          "check": {
+            "stat": "reputation",
+            "operator": "GTE",
+            "threshold": 60,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -14,
+            "stress": 12
+          },
+          "nextNodeId": "c6_n02_archive",
+          "failNodeId": "c6_n03_ambush_miss",
+          "insightProcNodeId": "c6_n99_insight",
+          "logText": "Харри попытался перехватить убийцу на мостах без анализа архива.",
+          "waitMinutes": 150
+        }
+      ]
+    },
+    {
+      "id": "c6_n02_archive",
+      "stageTitle": "Свидетель, который соврал",
+      "background": "bg_office_day",
+      "backgroundNight": "bg_office_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c6_clue_list",
+        "c6_clue_witness_lie"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "archivist_eva",
+          "emotion": "normal",
+          "text": "«Смотрите, инспектор: реставратор Эрик Валле числился свидетелем в 2023-м. Но его мастерская сгорела как раз после того, как эти трое купили его семейные картины за бесценок»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Он сам увёл нас в сторону три года назад. И сейчас он идёт за третьим покупателем."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c6_ch_bridge_trap",
+          "text": "Вместе с Эллен перехватить Эрика Валле у третьего моста (Бодрость ≥ 30)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 30,
+            "hidden": true,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -14,
+            "stress": 10
+          },
+          "nextNodeId": "c6_n04_finale",
+          "failNodeId": "c6_n03_ambush_miss",
+          "insightProcNodeId": "c6_n99_insight",
+          "logText": "Харри и Эллен устроили засаду у третьего моста Акерсельвы.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c6_n03_ambush_miss",
+      "stageTitle": "Мост в тумане",
+      "background": "bg_crime_alley",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c6_clue_witness_lie"
+      ],
+      "updatesClues": [
+        {
+          "clueId": "c6_clue_mark",
+          "newDescription": "Убийца ушёл от первого оцепления, но оставил следы свинцовых белил на перилах — это точно Эрик Валле.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Он прошёл в пятидесяти метрах от нас! Слышу сирену у старой мастерской — он пытается уничтожить улики и уйти в порт."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "В машину, Харри! Третий покупатель в безопасности, но Валле прямо сейчас уходит вниз по реке!"
+        }
+      ],
+      "choices": [
+        {
+          "id": "c6_ch_final_pursuit",
+          "text": "Догнать Эрика Валле у набережной Акерсельвы",
+          "effects": {
+            "reputation": -8,
+            "stress": 12,
+            "health": -6,
+            "energy": -10
+          },
+          "nextNodeId": "c6_n04_finale",
+          "logText": "После срыва первой засады Харри и Эллен нагнали Эрика Валле у реки.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c6_n04_finale",
+      "stageTitle": "Тишина над рекой",
+      "background": "bg_oslo_street",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "sculptor_erik",
+          "emotion": "normal",
+          "text": "«Они украли всё, что строил мой отец, инспектор! Я просто вернул долг по списку»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«Список закрыт, Эрик. Бросай нож на мокрый асфальт»."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "«Чистая работа, Харри. Три года ты носил этот камень — сегодня можешь наконец выдохнуть»."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "c6_n99_insight",
+      "stageTitle": "Голос из 2023-го",
+      "background": "bg_apt_binge",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": [
+        "c6_clue_witness_lie"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "Дождь бьёт по стеклу, руки трясутся, но я слышу тот самый спокойный голос из допросной три года назад. Единственный, кто знал порядок аукциона и прикрывал реставрационной пылью руки — Эрик Валле."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Мы перехватили его за пять минут до нападения на третью жертву. Чёрт побери, Харри... не делай так больше, но спасибо."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 20,
+      "stress": -20,
+      "ellen": 6
+    },
+    "insightEffects": {
+      "reputation": 12,
+      "stress": -8,
+      "ellen": 4
+    },
+    "archiveSummary": "Трёхлетнее дело «Эхо Акерсельвы» закрыто. Серийный убийца Эрик Валле задержан до третьей жертвы."
+  }
+}

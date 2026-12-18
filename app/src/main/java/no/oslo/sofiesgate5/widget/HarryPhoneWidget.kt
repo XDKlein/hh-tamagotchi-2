@@ -34,6 +34,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import no.oslo.sofiesgate5.MainActivity
 import no.oslo.sofiesgate5.SofiesGateApplication
+import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.domain.VisualSeverity
 import java.time.format.DateTimeFormatter
 
@@ -55,7 +56,27 @@ class HarryPhoneWidget : GlanceAppWidget() {
             .format(DateTimeFormatter.ofPattern("HH:mm"))
 
         val notifications = buildList {
-            if (!state.pendingAlertText.isNullOrBlank()) {
+            if (state.alcoholStage == AlcoholStage.BINGE && !state.pendingCrisisId.isNullOrBlank()) {
+                val title = container.contentRepository.getBundle().dailyEvents.crisisChains
+                    .firstOrNull { it.id == state.pendingCrisisId }?.title ?: "Кризисное событие"
+                add(
+                    WidgetNotificationCard(
+                        title = "ЗАПОЙ",
+                        preview = title,
+                        deepLinkUri = "sofiesgate://crisis",
+                        isUrgent = true
+                    )
+                )
+            } else if (state.alcoholStage == AlcoholStage.REHAB && !state.pendingRehabCheckpointId.isNullOrBlank()) {
+                add(
+                    WidgetNotificationCard(
+                        title = "Клиника",
+                        preview = "Доступен этап восстановления (${state.rehabCheckpointsDone + 1}/3)",
+                        deepLinkUri = "sofiesgate://rehab",
+                        isUrgent = true
+                    )
+                )
+            } else if (!state.pendingAlertText.isNullOrBlank()) {
                 add(
                     WidgetNotificationCard(
                         title = "Sofies gate 5",
@@ -65,6 +86,7 @@ class HarryPhoneWidget : GlanceAppWidget() {
                     )
                 )
             }
+
             for (thread in state.smsThreads) {
                 val unread = thread.messages.lastOrNull { it.isFromContact && !it.isRead }
                 if (unread != null && size < 2) {
@@ -78,17 +100,42 @@ class HarryPhoneWidget : GlanceAppWidget() {
                     )
                 }
             }
-            if (isEmpty() && state.activeCase != null) {
+
+            if (size < 2 && state.activeCase != null &&
+                state.alcoholStage != AlcoholStage.BINGE &&
+                state.alcoholStage != AlcoholStage.REHAB
+            ) {
                 val caseDef = container.contentRepository.findCaseById(state.activeCase.caseId)
                 if (caseDef != null) {
-                    add(
-                        WidgetNotificationCard(
-                            title = "Полиция Осло",
-                            preview = "Дело «${caseDef.title}»: ${state.activeCase.discoveredClues.size} ул.",
-                            deepLinkUri = "sofiesgate://case",
-                            isUrgent = false
+                    val waitMin = container.gameRepository.remainingCaseWaitMinutes(state)
+                    if (state.activeCase.pendingNodeEntry && waitMin <= 0L) {
+                        val stageTitle = caseDef.nodes.firstOrNull { it.id == state.activeCase.currentNodeId }?.stageTitle ?: "Новый этап"
+                        add(
+                            WidgetNotificationCard(
+                                title = "Полиция Осло",
+                                preview = "Готов этап «$stageTitle»",
+                                deepLinkUri = "sofiesgate://case",
+                                isUrgent = false
+                            )
                         )
-                    )
+                    } else if (isEmpty()) {
+                        val preview = if (waitMin > 0L) {
+                            val h = waitMin / 60
+                            val m = waitMin % 60
+                            val t = if (h > 0 && m > 0) "${h}ч ${m}м" else if (h > 0) "${h}ч" else "${m}м"
+                            "«${caseDef.title}»: этап через $t"
+                        } else {
+                            "Дело «${caseDef.title}»: ${state.activeCase.discoveredClues.size} ул."
+                        }
+                        add(
+                            WidgetNotificationCard(
+                                title = "Полиция Осло",
+                                preview = preview,
+                                deepLinkUri = "sofiesgate://case",
+                                isUrgent = false
+                            )
+                        )
+                    }
                 }
             }
         }.take(2)
@@ -146,7 +193,6 @@ private fun HarryPhoneWidgetContent(
             .clickable(actionStartActivity(homeIntent))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        // 1. Phone status header
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -174,7 +220,6 @@ private fun HarryPhoneWidgetContent(
 
         Spacer(modifier = GlanceModifier.height(7.dp))
 
-        // 2. Two compact stat bars: Health & Stress
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             WidgetStatBar(
                 label = "Здоровье $health%",
@@ -195,7 +240,6 @@ private fun HarryPhoneWidgetContent(
 
         Spacer(modifier = GlanceModifier.height(8.dp))
 
-        // 3. Lockscreen notification cards (1-2 items or calm placeholder)
         if (notifications.isEmpty()) {
             Box(
                 modifier = GlanceModifier

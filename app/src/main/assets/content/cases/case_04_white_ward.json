@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_04_white_ward",
+  "order": 4,
+  "title": "Белая палата",
+  "subtitle": "Частная клиника у парка Фрогнер",
+  "synopsis": "В ночную смену в закрытом отделении детоксикации скончалась пациентка — дочь известного судовладельца. В журнале назначений кто-то аккуратно исправил дозировку седативного.",
+  "entryNodeId": "c4_n01_clinic",
+  "insightProcConfig": {
+    "chance": 0.09,
+    "conditionMode": "OR",
+    "minStress": 80,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 2
+  },
+  "npcs": [
+    {
+      "id": "dr_berg",
+      "displayName": "Доктор Мартин Берг",
+      "role": "Главврач клиники",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "nurse_signe",
+      "displayName": "Сигне Хольм",
+      "role": "Ночная медсестра",
+      "silhouette": "npc_female"
+    },
+    {
+      "id": "heir_jonas",
+      "displayName": "Йонас Вик",
+      "role": "Брат погибшей",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "clinic_anon",
+      "displayName": "Внутренний номер",
+      "role": "Аноним из клиники",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": [
+    "c4_clue_chart"
+  ],
+  "clueCatalog": [
+    {
+      "id": "c4_clue_chart",
+      "title": "Исправленный лист назначений",
+      "description": "Доза препарата увеличена втрое чернилами того же оттенка, что и подпись главврача. Но почерк цифр отличается.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "c4_clue_badge",
+      "title": "Лог электронного замка",
+      "description": "Карта медсестры Сигне открывала процедурную в 02:14, но сама Сигне в это время была на посту под камерой.",
+      "category": "FORENSIC"
+    },
+    {
+      "id": "c4_clue_will",
+      "title": "Завещание судовладельца",
+      "description": "Если сестра завершает курс лечения трезвой, контрольный пакет акций переходит ей, а не брату Йонасу.",
+      "category": "LEAD"
+    },
+    {
+      "id": "c4_clue_debt",
+      "title": "Расписка о шантаже",
+      "description": "Йонас Вик оплатил карточные долги главврача Берга в обмен на доступ в палату ночью.",
+      "category": "TESTIMONY"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c04_ellen_logs",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "senderName": "Эллен",
+      "silhouette": "npc_female",
+      "triggerNodeId": "c4_n01_clinic",
+      "delayMinutes": 15,
+      "importance": "NORMAL",
+      "text": "Харри, выгрузила логи замков клиники. Дубликат карты Сигне делали неделю назад с терминала главврача.",
+      "unlockClueIds": [
+        "c4_clue_badge"
+      ],
+      "replies": [
+        {
+          "id": "r_c4_el1",
+          "text": "Проверь счета главврача Берга за последний месяц.",
+          "followUpText": "Уже в работе. Похоже, там грязнее, чем казалось.",
+          "effects": {
+            "ellen": 4,
+            "stress": -2
+          },
+          "logText": "Эллен обнаружила дубликат пропуска медсестры."
+        }
+      ]
+    },
+    {
+      "id": "sms_c04_anon_tip",
+      "threadId": "case_04_clinic_anon",
+      "senderId": "clinic_anon",
+      "senderName": "Аноним из клиники",
+      "silhouette": "npc_unknown",
+      "triggerNodeId": "c4_n03_wrong_nurse",
+      "delayMinutes": 5,
+      "importance": "URGENT",
+      "text": "Вы арестовали не ту. Сигне боится говорить, потому что Берг пригрозил ей увольнением. Спросите у брата погибшей про долги врача.",
+      "unlockClueIds": [
+        "c4_clue_debt"
+      ],
+      "replies": [
+        {
+          "id": "r_c4_an1",
+          "text": "Спасибо. Мы перепроверим Берга.",
+          "followUpText": "Успейте, пока он не уничтожил второй журнал.",
+          "effects": {
+            "stress": 5
+          },
+          "logText": "Сотрудник клиники анонимно указал на сговор главврача и брата погибшей."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c4_n01_clinic",
+      "stageTitle": "Палата №6",
+      "background": "bg_clinic_rehab",
+      "backgroundNight": "bg_clinic_rehab_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "dr_berg",
+          "emotion": "normal",
+          "text": "«Трагическая врачебная ошибка медсестры, инспектор. Сигне перепутала ампулы, я готов передать все документы»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "sad",
+          "text": "Запах хлорки в таких местах всегда сводит скулы. Слишком гладко доктор валит всё на ночную смену."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c4_ch_check_family",
+          "text": "Не спешить с арестом Сигне — копнуть финансовые интересы семьи Вик",
+          "effects": {
+            "energy": -10,
+            "stress": 6
+          },
+          "nextNodeId": "c4_n02_brother",
+          "logText": "Харри решил проверить мотивы семьи погибшей вместо быстрого ареста медсестры.",
+          "waitMinutes": 120
+        },
+        {
+          "id": "c4_ch_press_nurse",
+          "text": "Допросить медсестру Сигне жёстко и проверить её причастность (Доверие ≥ 50)",
+          "check": {
+            "stat": "reputation",
+            "operator": "GTE",
+            "threshold": 50,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -10,
+            "stress": 9
+          },
+          "nextNodeId": "c4_n02_brother",
+          "failNodeId": "c4_n03_wrong_nurse",
+          "insightProcNodeId": "c4_n99_insight",
+          "logText": "Харри вызвал ночную медсестру Сигне на допрос.",
+          "waitMinutes": 150
+        }
+      ]
+    },
+    {
+      "id": "c4_n02_brother",
+      "stageTitle": "Цена трезвости",
+      "background": "bg_office_day",
+      "backgroundNight": "bg_office_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c4_clue_will"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "nurse_signe",
+          "emotion": "normal",
+          "text": "«В два часа ночи в коридоре пахло дорогим парфюмом. Это был её брат Йонас, он выходил из кабинета главврача»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Наследство на сотни миллионов крон — и главврач по уши в долгах. Берг продал Йонасу пропуск в палату сестры."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c4_ch_crack_berg",
+          "text": "Поставить доктора Берга перед фактом и забрать обоих",
+          "effects": {
+            "energy": -12,
+            "stress": 8
+          },
+          "nextNodeId": "c4_n04_solved",
+          "logText": "Харри предъявил главврачу Бергу улики по сговору с Йонасом Виком.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c4_n03_wrong_nurse",
+      "stageTitle": "Подставная фигура",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c4_clue_will"
+      ],
+      "updatesClues": [
+        {
+          "clueId": "c4_clue_chart",
+          "newDescription": "Почерковед подтвердил: дозу дописал не персонал, а посторонний. Главврач прикрывал заказчика.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Сигне рыдает в камере, а настоящий убийца уже готовит похороны и делит акции. Мы клюнули на наживку главврача."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c4_ch_fix",
+          "text": "Освободить медсестру и немедленно задержать Берга с Йонасом",
+          "effects": {
+            "reputation": -10,
+            "stress": 12,
+            "energy": -10
+          },
+          "nextNodeId": "c4_n04_solved",
+          "logText": "Ошибка с медсестрой стоила репутации, но вывела на настоящих виновных.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c4_n04_solved",
+      "stageTitle": "Выписка в наручниках",
+      "background": "bg_clinic_rehab_night",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c4_clue_debt"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "dr_berg",
+          "emotion": "normal",
+          "text": "«Он клялся, что только поговорит с ней! Я не знал, что он подменит капельницу!»"
+        },
+        {
+          "speakerId": "heir_jonas",
+          "emotion": "normal",
+          "text": "«Заткнись, Берг! Я требую адвоката!»"
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«У вас будет много времени обсудить это в суде»."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "c4_n99_insight",
+      "stageTitle": "Память стен",
+      "background": "bg_clinic_rehab_night",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": [
+        "c4_clue_debt"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "Я слишком хорошо знаю, как работают ночные дежурства в таких клиниках: медсестра никогда не правит лист чужой ручкой. Пропуск скопировал сам Берг — ради денег брата погибшей."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Берг раскололся на первой же минуте. Йонаса Вика сняли с парома в Киль."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 16,
+      "stress": -14
+    },
+    "insightEffects": {
+      "reputation": 9,
+      "stress": -5
+    },
+    "archiveSummary": "Смерть пациентки в клинике Фрогнера раскрыта: главврач Берг и Йонас Вик арестованы за сговор и убийство."
+  }
+}

@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import no.oslo.sofiesgate5.core.assets.AssetResolver
+import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.ui.components.SceneOverlaySheet
 import no.oslo.sofiesgate5.ui.screens.CaseFolderScreen
 import no.oslo.sofiesgate5.ui.screens.ChatThreadScreen
@@ -45,6 +47,7 @@ fun SofiesGateAppRoot(
     pendingDeepLink: String?,
     onDeepLinkConsumed: () -> Unit
 ) {
+    val context = LocalContext.current
     val snapshot by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableStateOf(BottomTab.HARRY) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -67,6 +70,16 @@ fun SofiesGateAppRoot(
                 is DeepLinkTarget.Case -> {
                     viewModel.closeSmsThread()
                     selectedTab = BottomTab.CASE
+                }
+                is DeepLinkTarget.Crisis -> {
+                    viewModel.closeSmsThread()
+                    selectedTab = BottomTab.HARRY
+                    viewModel.openAvailableCrisisScene()
+                }
+                is DeepLinkTarget.Rehab -> {
+                    viewModel.closeSmsThread()
+                    selectedTab = BottomTab.HARRY
+                    viewModel.openAvailableRehabCheckpoint()
                 }
                 is DeepLinkTarget.SmsThread -> {
                     selectedTab = BottomTab.PEOPLE
@@ -98,6 +111,7 @@ fun SofiesGateAppRoot(
             ChatThreadScreen(
                 thread = openThread,
                 formatTime = { viewModel.formatTimestamp(it) },
+                remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
                 onReply = { messageId, reply -> viewModel.replyToSms(openThread.threadId, messageId, reply) },
                 onBack = { viewModel.closeSmsThread() }
             )
@@ -151,17 +165,22 @@ fun SofiesGateAppRoot(
                             onActionClick = { viewModel.startDailyAction(it) },
                             onWakeUpClick = { viewModel.wakeUpNow() },
                             onOpenCaseClick = { viewModel.openActiveCaseScene() },
+                            onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
+                            onOpenRehabClick = { viewModel.openAvailableRehabCheckpoint() },
                             onDismissAlert = { viewModel.dismissPendingAlert() }
                         )
                         BottomTab.CASE -> CaseFolderScreen(
                             snapshot = snapshot,
                             onContinueCase = { viewModel.openActiveCaseScene() },
+                            onStartNextCase = { viewModel.startNextCase() },
+                            onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
                             formatTime = { viewModel.formatTimestamp(it) }
                         )
                         BottomTab.PEOPLE -> PeopleAndSmsScreen(
                             snapshot = snapshot,
                             onSocialActionClick = { viewModel.startDailyAction(it) },
                             onOpenThread = { viewModel.openSmsThread(it) },
+                            onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
                             formatTime = { viewModel.formatTimestamp(it) }
                         )
                         BottomTab.JOURNAL -> JournalSettingsScreen(
@@ -169,6 +188,10 @@ fun SofiesGateAppRoot(
                             formatTime = { viewModel.formatTimestamp(it) },
                             onToggleIdleBreathing = { viewModel.setIdleBreathing(it) },
                             onToggleQuietHours = { viewModel.setQuietHours(it) },
+                            onImportCustomJson = { uri, kind -> viewModel.importCustomJson(uri, kind) },
+                            onClearCustomContent = { viewModel.clearCustomContent() },
+                            onExportSaveUri = { uri -> viewModel.exportSaveToUri(context, uri) },
+                            onImportSaveUri = { uri -> viewModel.importSaveFromUri(context, uri) },
                             onDebugShiftHours = { viewModel.debugShiftHours(it) },
                             onDebugResetCooldowns = { viewModel.debugResetCooldowns() },
                             onDebugForceStage = { viewModel.debugForceStage(it) },
@@ -180,7 +203,6 @@ fun SofiesGateAppRoot(
             }
         }
 
-        // Fullscreen visual novel overlay for microscenes & case scenes
         snapshot.activeScene?.let { activeScene ->
             SceneOverlaySheet(
                 scene = activeScene,
@@ -190,6 +212,8 @@ fun SofiesGateAppRoot(
                 onAdvanceBeat = { viewModel.advanceSceneBeat() },
                 onChooseMicroscene = { viewModel.chooseMicrosceneOption(it) },
                 onChooseCase = { viewModel.chooseCaseOption(it) },
+                onChooseCrisis = { viewModel.chooseCrisisOption(it) },
+                onChooseRehab = { viewModel.chooseRehabOption(it) },
                 onClose = { viewModel.closeScene() }
             )
         }

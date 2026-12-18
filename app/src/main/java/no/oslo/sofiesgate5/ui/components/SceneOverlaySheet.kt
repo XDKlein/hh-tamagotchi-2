@@ -31,16 +31,20 @@ import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
 import no.oslo.sofiesgate5.data.model.CaseDefinition
+import no.oslo.sofiesgate5.data.model.CrisisChoiceDef
 import no.oslo.sofiesgate5.data.model.DialogueBeat
 import no.oslo.sofiesgate5.data.model.MicrosceneChoiceDef
+import no.oslo.sofiesgate5.data.model.RehabChoiceDef
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
 import no.oslo.sofiesgate5.ui.theme.NoirCard
 import no.oslo.sofiesgate5.ui.theme.NoirCrimson
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
+import no.oslo.sofiesgate5.ui.theme.NoirSage
 import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
 import no.oslo.sofiesgate5.ui.viewmodel.ActiveSceneUi
+import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 
 @Composable
 fun SceneOverlaySheet(
@@ -51,44 +55,89 @@ fun SceneOverlaySheet(
     onAdvanceBeat: () -> Unit,
     onChooseMicroscene: (MicrosceneChoiceDef) -> Unit,
     onChooseCase: (CaseChoiceDef) -> Unit,
+    onChooseCrisis: (CrisisChoiceDef) -> Unit,
+    onChooseRehab: (RehabChoiceDef) -> Unit,
     onClose: () -> Unit
 ) {
-    val (bgDay, bgNight, titleBadge, currentBeat, hasMoreBeats) = when (scene) {
+    val display = when (scene) {
         is ActiveSceneUi.Microscene -> {
             val beat = scene.resolvedBeat
                 ?: scene.scene.beats.getOrNull(scene.beatIndex)
                 ?: DialogueBeat("harry", text = "...")
             val more = scene.resolvedBeat == null && scene.beatIndex + 1 < scene.scene.beats.size
-            SceneDisplayData(scene.scene.background, scene.scene.backgroundNight, scene.actionTitle, beat, more)
+            SceneDisplayData(scene.scene.background, scene.scene.backgroundNight, scene.actionTitle, beat, more, scene.statSummary, null, false)
         }
         is ActiveSceneUi.CaseScene -> {
-            val beat = scene.node.beats.getOrNull(scene.beatIndex)
-                ?: DialogueBeat("harry", text = "...")
-            val more = scene.beatIndex + 1 < scene.node.beats.size
-            val badge = "${scene.caseDef.title} • ${scene.node.stageTitle}"
-            SceneDisplayData(scene.node.background, scene.node.backgroundNight, badge, beat, more)
+            if (scene.pendingWaitMinutes > 0) {
+                val waitFormatted = GameViewModel.formatMinutes(scene.pendingWaitMinutes.toLong())
+                val stagePart = if (scene.pendingNextStageTitle.isNotBlank()) " («${scene.pendingNextStageTitle}»)" else ""
+                val debriefText = buildString {
+                    append(scene.pendingWaitingReason.ifBlank { "Расследование требует времени." })
+                    append("
+
+Следующий этап")
+                    append(stagePart)
+                    append(" откроется через ")
+                    append(waitFormatted)
+                    append(".")
+                }
+                val beat = DialogueBeat("harry", emotion = "smoking", text = debriefText)
+                SceneDisplayData(
+                    bgDay = scene.node.background,
+                    bgNight = scene.node.backgroundNight,
+                    titleBadge = "${scene.caseDef.title} • Ожидание ($waitFormatted)",
+                    beat = beat,
+                    hasMoreBeats = false,
+                    statSummary = scene.statSummary,
+                    banner = scene.banner,
+                    bannerHighlightAmber = false
+                )
+            } else {
+                val beat = scene.node.beats.getOrNull(scene.beatIndex)
+                    ?: DialogueBeat("harry", text = "...")
+                val more = scene.beatIndex + 1 < scene.node.beats.size
+                val badge = "${scene.caseDef.title} • ${scene.node.stageTitle}"
+                SceneDisplayData(scene.node.background, scene.node.backgroundNight, badge, beat, more, scene.statSummary, scene.banner, scene.node.isInsightEnding)
+            }
+        }
+        is ActiveSceneUi.CrisisScene -> {
+            val beat = if (scene.resolvedOutcome != null) {
+                DialogueBeat("harry", emotion = "sad", text = scene.resolvedOutcome)
+            } else {
+                scene.crisis.beats.getOrNull(scene.beatIndex) ?: DialogueBeat("harry", emotion = "crisis", text = "...")
+            }
+            val more = scene.resolvedOutcome == null && scene.beatIndex + 1 < scene.crisis.beats.size
+            SceneDisplayData(scene.crisis.background, scene.crisis.backgroundNight, "КРИЗИС • ${scene.crisis.title}", beat, more, scene.statSummary, null, false)
+        }
+        is ActiveSceneUi.RehabScene -> {
+            val beat = if (scene.resolvedOutcome != null) {
+                DialogueBeat("harry", emotion = "sad", text = scene.resolvedOutcome)
+            } else {
+                scene.checkpoint.beats.getOrNull(scene.beatIndex) ?: DialogueBeat("npc_official", text = "...")
+            }
+            val more = scene.resolvedOutcome == null && scene.beatIndex + 1 < scene.checkpoint.beats.size
+            SceneDisplayData(scene.checkpoint.background, scene.checkpoint.backgroundNight, "КЛИНИКА • Этап ${scene.checkpoint.order}", beat, more, scene.statSummary, null, false)
         }
     }
 
     val caseDef: CaseDefinition? = (scene as? ActiveSceneUi.CaseScene)?.caseDef
-    val speakerMeta = resolveSpeakerDisplay(currentBeat, caseDef)
+    val speakerMeta = resolveSpeakerDisplay(display.beat, caseDef)
 
     Box(modifier = Modifier.fillMaxSize().background(NoirGraphite)) {
         NoirBackground(
             assetResolver = assetResolver,
-            dayBackground = bgDay,
-            nightBackground = bgNight,
+            dayBackground = display.bgDay,
+            nightBackground = display.bgNight,
             isNight = isNightVisual
         )
 
-        // Character sprite anchored strictly to bottom behind the dialogue panel
         LiveCharacterSprite(
             assetResolver = assetResolver,
             spec = SpriteDisplaySpec(
-                speakerId = currentBeat.speakerId,
-                emotion = currentBeat.emotion,
+                speakerId = display.beat.speakerId,
+                emotion = display.beat.emotion,
                 npcSilhouette = speakerMeta.silhouette,
-                isSmoking = currentBeat.speakerId.equals("harry", true) && currentBeat.emotion.equals("smoking", true)
+                isSmoking = display.beat.speakerId.equals("harry", true) && display.beat.emotion.equals("smoking", true)
             ),
             idleBreathingEnabled = idleBreathingEnabled,
             spriteHeight = 400.dp,
@@ -97,7 +146,6 @@ fun SceneOverlaySheet(
                 .padding(bottom = 175.dp)
         )
 
-        // Top scene header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,9 +155,9 @@ fun SceneOverlaySheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = titleBadge,
+                text = display.titleBadge,
                 style = MaterialTheme.typography.labelSmall,
-                color = NoirAmber,
+                color = if (scene is ActiveSceneUi.CrisisScene) NoirCrimson else NoirAmber,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color(0xCC121417))
@@ -129,7 +177,6 @@ fun SceneOverlaySheet(
             )
         }
 
-        // Bottom VN dialogue & choices panel
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -141,11 +188,11 @@ fun SceneOverlaySheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (scene is ActiveSceneUi.CaseScene && !scene.banner.isNullOrBlank()) {
+            if (!display.banner.isNullOrBlank()) {
                 Text(
-                    text = scene.banner,
+                    text = display.banner,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (scene.node.isInsightEnding) NoirAmber else NoirCrimson,
+                    color = if (display.bannerHighlightAmber) NoirAmber else NoirCrimson,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
@@ -173,16 +220,16 @@ fun SceneOverlaySheet(
             }
 
             Text(
-                text = currentBeat.text,
+                text = display.beat.text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = NoirTextPrimary
             )
 
-            if (scene is ActiveSceneUi.Microscene && !scene.statSummary.isNullOrBlank()) {
+            if (!display.statSummary.isNullOrBlank()) {
                 Text(
-                    text = "Итог: ${scene.statSummary}",
+                    text = "Итог: ${display.statSummary}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NoirAmber,
+                    color = NoirSage,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
@@ -194,13 +241,22 @@ fun SceneOverlaySheet(
             Spacer(modifier = Modifier.height(2.dp))
 
             when {
-                hasMoreBeats -> {
+                display.hasMoreBeats -> {
                     Button(
                         onClick = onAdvanceBeat,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
                     ) {
                         Text("Далее")
+                    }
+                }
+                scene is ActiveSceneUi.CaseScene && scene.pendingWaitMinutes > 0 -> {
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
+                    ) {
+                        Text("Вернуться в папку дела")
                     }
                 }
                 scene is ActiveSceneUi.Microscene && scene.resolvedBeat != null -> {
@@ -212,6 +268,24 @@ fun SceneOverlaySheet(
                         Text("Готово")
                     }
                 }
+                scene is ActiveSceneUi.CrisisScene && scene.resolvedOutcome != null -> {
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
+                    ) {
+                        Text("Продолжить")
+                    }
+                }
+                scene is ActiveSceneUi.RehabScene && scene.resolvedOutcome != null -> {
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
+                    ) {
+                        Text("Продолжить")
+                    }
+                }
                 scene is ActiveSceneUi.Microscene -> {
                     scene.scene.choices.forEach { choice ->
                         OutlinedButton(
@@ -219,12 +293,29 @@ fun SceneOverlaySheet(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text(
-                                text = choice.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NoirTextPrimary,
-                                modifier = Modifier.padding(vertical = 3.dp)
-                            )
+                            Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
+                        }
+                    }
+                }
+                scene is ActiveSceneUi.CrisisScene -> {
+                    scene.crisis.choices.forEach { choice ->
+                        OutlinedButton(
+                            onClick = { onChooseCrisis(choice) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
+                        }
+                    }
+                }
+                scene is ActiveSceneUi.RehabScene -> {
+                    scene.checkpoint.choices.forEach { choice ->
+                        OutlinedButton(
+                            onClick = { onChooseRehab(choice) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
                         }
                     }
                 }
@@ -244,12 +335,7 @@ fun SceneOverlaySheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text(
-                                    text = choice.text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = NoirTextPrimary,
-                                    modifier = Modifier.padding(vertical = 3.dp)
-                                )
+                                Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
                             }
                         }
                     }
@@ -264,7 +350,10 @@ private data class SceneDisplayData(
     val bgNight: String?,
     val titleBadge: String,
     val beat: DialogueBeat,
-    val hasMoreBeats: Boolean
+    val hasMoreBeats: Boolean,
+    val statSummary: String?,
+    val banner: String?,
+    val bannerHighlightAmber: Boolean
 )
 
 private data class SpeakerMeta(

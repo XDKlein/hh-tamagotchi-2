@@ -105,6 +105,7 @@ data class CaseChoiceDef(
     val nextNodeId: String,
     val failNodeId: String? = null,
     val insightProcNodeId: String? = null,
+    val waitMinutes: Int? = null,
     val logText: String = ""
 )
 

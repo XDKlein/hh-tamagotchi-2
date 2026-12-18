@@ -1,8 +1,12 @@
 package no.oslo.sofiesgate5.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,14 +38,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.BuildConfig
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
 import no.oslo.sofiesgate5.ui.theme.NoirCard
+import no.oslo.sofiesgate5.ui.theme.NoirCrimson
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
 import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
 import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
 import no.oslo.sofiesgate5.ui.viewmodel.MainUiSnapshot
+
+private data class JournalFilterTab(val code: String, val label: String)
 
 @Composable
 fun JournalSettingsScreen(
@@ -47,6 +57,10 @@ fun JournalSettingsScreen(
     formatTime: (Long) -> String,
     onToggleIdleBreathing: (Boolean) -> Unit,
     onToggleQuietHours: (Boolean) -> Unit,
+    onImportCustomJson: (Uri, CustomContentKind) -> Unit,
+    onClearCustomContent: () -> Unit,
+    onExportSaveUri: (Uri) -> Unit,
+    onImportSaveUri: (Uri) -> Unit,
     onDebugShiftHours: (Int) -> Unit,
     onDebugResetCooldowns: () -> Unit,
     onDebugForceStage: (AlcoholStage) -> Unit,
@@ -57,6 +71,41 @@ fun JournalSettingsScreen(
     var tapCount by remember { mutableIntStateOf(0) }
     var lastTapMillis by remember { mutableLongStateOf(0L) }
     var showDebugDialog by remember { mutableStateOf(false) }
+    var selectedFilter by remember { mutableStateOf("ALL") }
+
+    val importEventsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.DAILY_EVENTS) }
+
+    val importMessagesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.MESSAGES_POOL) }
+
+    val exportSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) onExportSaveUri(uri) }
+
+    val importSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportSaveUri(uri) }
+
+    val filters = remember {
+        listOf(
+            JournalFilterTab("ALL", "Все"),
+            JournalFilterTab("CASE", "Дело"),
+            JournalFilterTab("SMS", "SMS"),
+            JournalFilterTab("DAILY", "Быт"),
+            JournalFilterTab("CRISIS", "Кризисы")
+        )
+    }
+
+    val filteredJournal = remember(state.journal, selectedFilter) {
+        when (selectedFilter) {
+            "ALL" -> state.journal
+            "CRISIS" -> state.journal.filter { it.category == "CRISIS" || it.category == "REHAB" }
+            else -> state.journal.filter { it.category == selectedFilter }
+        }
+    }
 
     if (showDebugDialog) {
         DebugPanelDialog(
@@ -127,38 +176,129 @@ fun JournalSettingsScreen(
         }
 
         item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NoirCard)
+                    .border(1.dp, NoirBorder, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("КОНТЕНТ И СОХРАНЕНИЯ (.JSON)", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                val counts = snapshot.customCounts
+                Text(
+                    text = "Пользовательские файлы: дел ${counts.casesCount} • событий ${counts.eventsPacksCount} • SMS-паков ${counts.messagePacksCount}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NoirTextSecondary
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { importEventsLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Импорт событий", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = { importMessagesLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Импорт SMS", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { exportSaveLauncher.launch("sofies_gate_5_save.json") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Экспорт сейва", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    }
+                    OutlinedButton(
+                        onClick = { importSaveLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Импорт сейва", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    }
+                }
+
+                if (counts.total > 0) {
+                    OutlinedButton(
+                        onClick = onClearCustomContent,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Очистить загруженные .json паки", style = MaterialTheme.typography.labelSmall, color = NoirCrimson)
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                filters.forEach { tab ->
+                    val active = selectedFilter == tab.code
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) NoirGraphite else NoirTextSecondary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (active) NoirAmber else NoirCard)
+                            .border(1.dp, if (active) NoirAmber else NoirBorder, RoundedCornerShape(6.dp))
+                            .clickable { selectedFilter = tab.code }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        item {
             Text(
-                text = "ПОСЛЕДНИЕ СОБЫТИЯ (${state.journal.size})",
+                text = "ЗАПИСИ (${filteredJournal.size})",
                 style = MaterialTheme.typography.labelSmall,
                 color = NoirTextSecondary
             )
         }
 
-        if (state.journal.isEmpty()) {
+        if (filteredJournal.isEmpty()) {
             item {
-                Text("Журнал пока пуст.", style = MaterialTheme.typography.bodySmall, color = NoirTextMuted)
+                Text("В этой категории пока нет записей.", style = MaterialTheme.typography.bodySmall, color = NoirTextMuted)
             }
         } else {
-            items(state.journal.take(40)) { entry ->
+            items(filteredJournal.take(60)) { entry ->
+                val isCritical = entry.category == "CRISIS" || entry.category == "REHAB"
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(NoirCard)
-                        .border(1.dp, NoirBorder, RoundedCornerShape(8.dp))
+                        .border(1.dp, if (isCritical) NoirCrimson else NoirBorder, RoundedCornerShape(8.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "${formatTime(entry.timestampMillis)} • ${entry.category}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NoirAmber
+                        color = if (isCritical) NoirCrimson else NoirAmber
                     )
-                    Text(
-                        text = entry.text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NoirTextPrimary
-                    )
+                    Text(entry.text, style = MaterialTheme.typography.bodySmall, color = NoirTextPrimary)
                 }
             }
         }

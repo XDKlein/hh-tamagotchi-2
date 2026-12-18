@@ -1,5 +1,8 @@
 package no.oslo.sofiesgate5.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +21,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
@@ -30,20 +35,31 @@ import no.oslo.sofiesgate5.ui.theme.NoirCard
 import no.oslo.sofiesgate5.ui.theme.NoirCrimson
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
 import no.oslo.sofiesgate5.ui.theme.NoirSage
+import no.oslo.sofiesgate5.ui.theme.NoirSteel
 import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
 import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
+import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 import no.oslo.sofiesgate5.ui.viewmodel.MainUiSnapshot
 
 @Composable
 fun CaseFolderScreen(
     snapshot: MainUiSnapshot,
     onContinueCase: () -> Unit,
+    onStartNextCase: () -> Unit,
+    onImportCaseJson: (Uri) -> Unit,
     formatTime: (Long) -> String
 ) {
     val state = snapshot.gameState
     val active = state.activeCase
     val caseDef = snapshot.activeCaseDef
+    val caseLog = state.journal.filter { it.category == "CASE" }.take(8)
+
+    val importCaseLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportCaseJson(uri)
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -55,19 +71,27 @@ fun CaseFolderScreen(
     ) {
         item {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "ПАПКА ДЕЛА",
-                style = MaterialTheme.typography.labelSmall,
-                color = NoirAmber
-            )
-            Text(
-                text = "Убойный отдел Осло",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("ПАПКА ДЕЛА", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    Text("Убойный отдел Осло", style = MaterialTheme.typography.headlineSmall)
+                }
+                Text(
+                    text = "Дел: ${state.closedCases.size}/${snapshot.totalCasesAvailable}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NoirTextSecondary,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
         }
 
         item {
             if (active != null && caseDef != null) {
+                val currentStage = caseDef.nodes.firstOrNull { it.id == active.currentNodeId }?.stageTitle ?: ""
+                val waitMin = snapshot.caseNextStepWaitMinutes
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -77,26 +101,35 @@ fun CaseFolderScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "АКТИВНОЕ РАССЛЕДОВАНИЕ",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = NoirAmber
-                    )
-                    Text(
-                        text = caseDef.title,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    if (caseDef.subtitle.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(
-                            text = caseDef.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = if (snapshot.isCaseStepReadyToOpen) "НОВЫЙ ЭТАП ГОТОВ" else "АКТИВНОЕ РАССЛЕДОВАНИЕ",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (snapshot.isCaseStepReadyToOpen) NoirSage else NoirAmber
+                        )
+                        Text(
+                            text = "Ошибок: ${active.errorCount}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active.errorCount > 0) NoirCrimson else NoirTextSecondary
+                        )
+                    }
+                    Text(caseDef.title, style = MaterialTheme.typography.titleMedium)
+                    if (currentStage.isNotBlank()) {
+                        val stagePrefix = if (waitMin > 0L) "Следующий этап" else "Этап"
+                        Text("$stagePrefix: $currentStage", style = MaterialTheme.typography.bodySmall, color = NoirAmber)
+                    }
+                    Text(caseDef.synopsis, style = MaterialTheme.typography.bodyMedium)
+
+                    if (state.scheduledCaseMessages.any { it.caseId == caseDef.id }) {
+                        Text(
+                            text = "Ожидаются новые сообщения от коллег или свидетелей...",
+                            style = MaterialTheme.typography.labelSmall,
                             color = NoirTextSecondary
                         )
                     }
-                    Text(
-                        text = caseDef.synopsis,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
                     if (active.insomniaBonusReady) {
                         Text(
                             text = "Ночная заметка готова: +10 к следующей проверке.",
@@ -104,20 +137,64 @@ fun CaseFolderScreen(
                             color = NoirSage
                         )
                     }
-                    if (state.alcoholStage == AlcoholStage.BINGE || state.alcoholStage == AlcoholStage.REHAB) {
-                        Text(
-                            text = "Расследование приостановлено из-за состояния Харри (${state.alcoholStage.displayLabel}).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NoirCrimson
-                        )
-                    } else {
-                        Button(
-                            onClick = onContinueCase,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Продолжить расследование", color = NoirGraphite)
+
+                    when {
+                        state.alcoholStage == AlcoholStage.BINGE || state.alcoholStage == AlcoholStage.REHAB -> {
+                            Text(
+                                text = "Расследование приостановлено (${state.alcoholStage.displayLabel}).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NoirCrimson
+                            )
+                        }
+                        waitMin > 0L -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF171D26))
+                                    .border(1.dp, NoirSteel, RoundedCornerShape(8.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NoirAmber
+                                )
+                                if (snapshot.caseWaitingReason.isNotBlank()) {
+                                    Text(
+                                        text = snapshot.caseWaitingReason,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NoirTextSecondary
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onContinueCase,
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Ожидание этапа (${GameViewModel.formatMinutes(waitMin)})",
+                                    color = NoirTextMuted
+                                )
+                            }
+                        }
+                        else -> {
+                            Button(
+                                onClick = onContinueCase,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                val btnLabel = if (snapshot.isCaseStepReadyToOpen && currentStage.isNotBlank()) {
+                                    "Открыть этап: $currentStage"
+                                } else {
+                                    "Продолжить расследование"
+                                }
+                                Text(btnLabel, color = NoirGraphite)
+                            }
                         }
                     }
                 }
@@ -132,24 +209,57 @@ fun CaseFolderScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Нет активного дела", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Закрыто дел: ${state.closedCases.size}. Новые дела и импорт .json подключатся на следующих этапах.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NoirTextSecondary
-                    )
+                    if (!snapshot.nextAvailableCaseTitle.isNullOrBlank()) {
+                        Text(
+                            text = "В отделе ждёт новое расследование: «${snapshot.nextAvailableCaseTitle}».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NoirTextPrimary
+                        )
+                        Button(
+                            onClick = onStartNextCase,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Взять дело «${snapshot.nextAvailableCaseTitle}»", color = NoirGraphite)
+                        }
+                    } else {
+                        Text(
+                            text = "Все доступные дела раскрыты (${state.closedCases.size}). Импортируйте новое дело в формате .json ниже.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NoirTextSecondary
+                        )
+                    }
                 }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = { importCaseLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                val customSuffix = if (snapshot.customCounts.casesCount > 0) " (своих: ${snapshot.customCounts.casesCount})" else ""
+                Text("Импортировать дело (.json)$customSuffix", color = NoirAmber)
             }
         }
 
         if (active != null) {
             item {
                 Text(
-                    text = "УЛИКИ (${active.discoveredClues.size})",
+                    text = "УЛИКИ И ЗАЦЕПКИ (${active.discoveredClues.size})",
                     style = MaterialTheme.typography.labelSmall,
                     color = NoirTextSecondary
                 )
             }
             items(active.discoveredClues, key = { it.id }) { clue ->
+                val catRu = when (clue.category.uppercase()) {
+                    "FORENSIC" -> "ЭКСПЕРТИЗА"
+                    "TESTIMONY" -> "ПОКАЗАНИЯ"
+                    "LEAD" -> "ЗАЦЕПКА"
+                    else -> "УЛИКА"
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -169,16 +279,33 @@ fun CaseFolderScreen(
                     ) {
                         Text(clue.title, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = if (clue.hasContradiction) "ОБНОВЛЕНО" else clue.category,
+                            text = if (clue.hasContradiction) "ПРОТИВОРЕЧИЕ" else catRu,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (clue.hasContradiction) NoirCrimson else NoirAmber
                         )
                     }
-                    Text(
-                        text = clue.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NoirTextPrimary
-                    )
+                    Text(clue.description, style = MaterialTheme.typography.bodySmall, color = NoirTextPrimary)
+                }
+            }
+        }
+
+        if (caseLog.isNotEmpty()) {
+            item {
+                HorizontalDivider(color = NoirBorder)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("ХРОНОЛОГИЯ РАССЛЕДОВАНИЯ", style = MaterialTheme.typography.labelSmall, color = NoirTextSecondary)
+            }
+            items(caseLog) { entry ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(NoirCard)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(formatTime(entry.timestampMillis), style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    Text(entry.text, style = MaterialTheme.typography.bodySmall, color = NoirTextPrimary)
                 }
             }
         }
@@ -187,11 +314,7 @@ fun CaseFolderScreen(
             item {
                 HorizontalDivider(color = NoirBorder)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "АРХИВ ЗАКРЫТЫХ ДЕЛ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NoirTextSecondary
-                )
+                Text("АРХИВ ЗАКРЫТЫХ ДЕЛ", style = MaterialTheme.typography.labelSmall, color = NoirTextSecondary)
             }
             items(state.closedCases, key = { "${it.caseId}_${it.closedAtMillis}" }) { closed ->
                 Column(

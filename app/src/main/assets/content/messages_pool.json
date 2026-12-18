@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "contentType": "messages_pool",
-  "packId": "core_messages_v1",
-  "packTitle": "Базовый пул переписок Осло",
+  "packId": "core_messages_v3",
+  "packTitle": "Базовый пул переписок Осло (v1.0)",
   "messages": [
     {
       "id": "msg_ivana_onboarding",
@@ -15,16 +15,32 @@
         "triggerTag": "ONBOARDING",
         "allowedSchedules": [
           {
-            "days": ["WEEKDAY", "WEEKEND"],
-            "timeWindows": ["MORNING", "WORK", "EVENING", "NIGHT"]
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK",
+              "EVENING",
+              "NIGHT"
+            ]
           }
         ],
-        "alcoholStages": ["SOBER", "DRINKING", "BINGE", "REHAB"]
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING",
+          "BINGE",
+          "REHAB"
+        ]
       },
       "text": "Харри, ты опять не спал? Я оставила кофе на плите, но хотя бы поешь нормально до смены.",
       "ignoreTimeoutMinutes": 240,
       "ignorePenalty": {
-        "effects": { "ivana": -6, "stress": 5 },
+        "effects": {
+          "ivana": -6,
+          "stress": 5
+        },
         "logText": "Харри так и не ответил на утреннее сообщение Иваны."
       },
       "replies": [
@@ -32,15 +48,363 @@
           "id": "rep_warm",
           "text": "Проснулся. Поем, обещаю. Увидимся вечером?",
           "followUpText": "Хорошо. Только не пропадай со связи.",
-          "effects": { "ivana": 5, "stress": -4 },
+          "effects": {
+            "ivana": 5,
+            "stress": -4
+          },
           "logText": "Харри спокойно ответил Иване и пообещал заглянуть вечером."
         },
         {
           "id": "rep_tired",
           "text": "Новое дело у вокзала. Не знаю, когда освобожусь.",
           "followUpText": "Опять начинается. Береги себя, Харри.",
-          "effects": { "ivana": -2, "stress": 2 },
+          "effects": {
+            "ivana": -2,
+            "stress": 2
+          },
           "logText": "Харри отмахнулся работой в переписке с Иваной."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_morning_rain",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 55,
+      "repeatable": true,
+      "cooldownHours": 48,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "MORNING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 45
+      },
+      "text": "В Осло снова льёт как из ведра. Возьми нормальную куртку, а не тот старый плащ, который промокает за пять минут.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -4,
+          "stress": 2
+        },
+        "logText": "Харри забыл ответить на утреннее сообщение Иваны."
+      },
+      "replies": [
+        {
+          "id": "rep_coat",
+          "text": "Ладно, надену тёплую. Хорошей смены в барнехусе.",
+          "followUpText": "Спасибо. До вечера, Харри.",
+          "effects": {
+            "ivana": 5,
+            "stress": -3
+          },
+          "logText": "Харри тепло ответил Иване перед сменой."
+        },
+        {
+          "id": "rep_stubborn",
+          "text": "Плащ меня ещё ни разу не подводил.",
+          "followUpText": "Зато твои лёгкие — регулярно.",
+          "effects": {
+            "ivana": 1,
+            "stress": -1
+          },
+          "logText": "Харри отшутился в переписке с Иваной."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_evening_check",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 65,
+      "repeatable": true,
+      "cooldownHours": 36,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "minRelation": 40
+      },
+      "text": "Смена в барнехусе выжала меня досуха. Зайдёшь к нам на ужин или ты снова утонул в бумагах?",
+      "ignoreTimeoutMinutes": 210,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -7,
+          "stress": 6
+        },
+        "logText": "Ивана так и не дождалась ответа от Харри вечером."
+      },
+      "replies": [
+        {
+          "id": "rep_come",
+          "text": "Буду через час. Купить чего-нибудь по дороге?",
+          "followUpText": "Только себя. И без сигаретного дыма на кухне.",
+          "effects": {
+            "ivana": 6,
+            "stress": -6
+          },
+          "logText": "Харри договорился с Иваной заехать вечером."
+        },
+        {
+          "id": "rep_late",
+          "text": "Сегодня не успею, Ивана. Прости.",
+          "followUpText": "Ясно. Не засиживайся в «Шрёдере».",
+          "effects": {
+            "ivana": -4,
+            "stress": 3
+          },
+          "logText": "Харри отказался от вечерней встречи с Иваной."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_weekend_bakery",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 60,
+      "repeatable": true,
+      "cooldownHours": 60,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 50
+      },
+      "text": "У нас сегодня редкий тихий выходной. Если выспишься — приходи к полудню, сварим нормальный кофе.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -6,
+          "stress": 4
+        },
+        "logText": "Харри проигнорировал приглашение Иваны в выходной."
+      },
+      "replies": [
+        {
+          "id": "rep_wk_yes",
+          "text": "Уже собираюсь. Возьму булочки с кардамоном.",
+          "followUpText": "Жду тебя.",
+          "effects": {
+            "ivana": 7,
+            "stress": -6
+          },
+          "logText": "Харри договорился провести выходное утро с Иваной."
+        },
+        {
+          "id": "rep_wk_later",
+          "text": "Подъеду ближе к вечеру, нужно разгрести голову.",
+          "followUpText": "Хорошо, только не закрывайся один.",
+          "effects": {
+            "ivana": 1,
+            "stress": -1
+          },
+          "logText": "Харри перенёс встречу с Иваной на вечер."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_high_stress",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 75,
+      "repeatable": true,
+      "cooldownHours": 30,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minStress": 68
+      },
+      "text": "У тебя утром был такой взгляд, будто ты снова на грани. Пожалуйста, сделай паузу хотя бы на час и поешь.",
+      "ignoreTimeoutMinutes": 180,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -6,
+          "stress": 6
+        },
+        "logText": "Харри проигнорировал заботу Иваны при высоком стрессе."
+      },
+      "replies": [
+        {
+          "id": "rep_st_ok",
+          "text": "Ты права. Сейчас отойду от стола и перекушу.",
+          "followUpText": "Спасибо, что слушаешь.",
+          "effects": {
+            "ivana": 5,
+            "stress": -7
+          },
+          "logText": "Харри прислушался к Иване и немного сбавил обороты."
+        },
+        {
+          "id": "rep_st_no",
+          "text": "Всё под контролем, не накручивай.",
+          "followUpText": "Ты всегда так говоришь за день до срыва.",
+          "effects": {
+            "ivana": -4,
+            "stress": 4
+          },
+          "logText": "Харри отмахнулся от предупреждения Иваны."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_drinking_alarm",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 95,
+      "repeatable": true,
+      "cooldownHours": 18,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK",
+              "EVENING",
+              "NIGHT"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "DRINKING",
+          "BINGE"
+        ]
+      },
+      "text": "Харри, мне звонила Эллен. Ответь мне прямо сейчас — ты пьёшь?",
+      "ignoreTimeoutMinutes": 150,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -10,
+          "stress": 8
+        },
+        "logText": "Харри проигнорировал тревожное сообщение Иваны во время срыва."
+      },
+      "replies": [
+        {
+          "id": "rep_admit",
+          "text": "Сорвался, Ивана. Не хочу врать тебе.",
+          "followUpText": "Вылей всё, что осталось. Пожалуйста, не уходи в штопор.",
+          "effects": {
+            "ivana": 2,
+            "stress": -6
+          },
+          "logText": "Харри честно признался Иване в срыве."
+        },
+        {
+          "id": "rep_lie",
+          "text": "Всё нормально, я просто устал.",
+          "followUpText": "Не держи меня за дуру, Харри.",
+          "effects": {
+            "ivana": -9,
+            "stress": 7
+          },
+          "logText": "Харри соврал Иване по SMS, и она сразу это поняла."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_low_relation",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "priority": 82,
+      "repeatable": true,
+      "cooldownHours": 48,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxRelation": 38
+      },
+      "text": "У меня ощущение, что я разговариваю со стеной. Если я тебе вообще нужна — скажи об этом словами, а не молчанием.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -8,
+          "stress": 9
+        },
+        "logText": "Харри промолчал в ответ на болезненное сообщение Иваны."
+      },
+      "replies": [
+        {
+          "id": "rep_apologize",
+          "text": "Нужна. Я наворотил дел, но хочу всё исправить.",
+          "followUpText": "Слов мало, Харри. Докажи это на этой неделе.",
+          "effects": {
+            "ivana": 7,
+            "stress": -5
+          },
+          "logText": "Харри попытался разрядить холод между собой и Иваной."
+        },
+        {
+          "id": "rep_cold",
+          "text": "Сейчас не лучший момент для выяснений.",
+          "followUpText": "Для тебя никогда нет подходящего момента.",
+          "effects": {
+            "ivana": -7,
+            "stress": 6
+          },
+          "logText": "Харри оттолкнул Ивану в переписке."
         }
       ]
     },
@@ -48,24 +412,35 @@
       "id": "msg_philip_hockey_invite",
       "threadId": "philip",
       "senderId": "philip",
-      "priority": 50,
+      "priority": 60,
       "repeatable": true,
-      "cooldownHours": 72,
+      "cooldownHours": 48,
       "triggers": {
         "allowedSchedules": [
           {
-            "days": ["WEEKDAY", "WEEKEND"],
-            "timeWindows": ["EVENING"]
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
           }
         ],
-        "alcoholStages": ["SOBER", "DRINKING"],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
         "minRelation": 35,
         "maxStress": 85
       },
       "text": "Харри, на «Йордал Амфи» завтра раскатка. Зайдёшь, если не застрянешь в участке?",
       "ignoreTimeoutMinutes": 300,
       "ignorePenalty": {
-        "effects": { "philip": -8, "stress": 6 },
+        "effects": {
+          "philip": -8,
+          "stress": 6
+        },
         "logText": "Филипп не дождался ответа от Харри про хоккей."
       },
       "replies": [
@@ -73,15 +448,179 @@
           "id": "rep_yes",
           "text": "Постараюсь вырваться. Возьми тёплую куртку.",
           "followUpText": "Круто! Буду ждать у входа.",
-          "effects": { "philip": 6, "stress": -5 },
+          "effects": {
+            "philip": 6,
+            "stress": -5
+          },
           "logText": "Харри пообещал Филиппу сходить на «Йордал Амфи»."
         },
         {
           "id": "rep_busy",
           "text": "Не обещаю, парень. Завал по бумагам.",
           "followUpText": "Ладно. Понял.",
-          "effects": { "philip": -4, "stress": 3 },
+          "effects": {
+            "philip": -4,
+            "stress": 3
+          },
           "logText": "Харри не смог пообещать Филиппу встречу."
+        }
+      ]
+    },
+    {
+      "id": "msg_philip_weekend_morning",
+      "threadId": "philip",
+      "senderId": "philip",
+      "priority": 55,
+      "repeatable": true,
+      "cooldownHours": 60,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 30
+      },
+      "text": "Ты дома или опять поехал в управление в субботу? У нас в пекарне свежие булочки, если что.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "philip": -5,
+          "stress": 3
+        },
+        "logText": "Харри не ответил на выходное сообщение Филиппа."
+      },
+      "replies": [
+        {
+          "id": "rep_ph_ok",
+          "text": "Сегодня без управления. Заскочу к вам позже.",
+          "followUpText": "Отлично, не забудь!",
+          "effects": {
+            "philip": 5,
+            "stress": -4
+          },
+          "logText": "Харри ответил Филиппу и пообещал провести выходной без работы."
+        },
+        {
+          "id": "rep_ph_work",
+          "text": "Надо закрыть пару хвостов, увидимся вечером.",
+          "followUpText": "Эх, я так и думал.",
+          "effects": {
+            "philip": -2,
+            "stress": 1
+          },
+          "logText": "Харри предупредил Филиппа, что занят бумагами в выходной."
+        }
+      ]
+    },
+    {
+      "id": "msg_philip_school_music",
+      "threadId": "philip",
+      "senderId": "philip",
+      "priority": 48,
+      "repeatable": true,
+      "cooldownHours": 72,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 45
+      },
+      "text": "Харри, как называлась та старая рок-группа, которую ты включал в машине? Хочу скачать пару треков.",
+      "ignoreTimeoutMinutes": 300,
+      "ignorePenalty": {
+        "effects": {
+          "philip": -4
+        },
+        "logText": "Харри забыл ответить на сообщение Филиппа про музыку."
+      },
+      "replies": [
+        {
+          "id": "rep_music_ok",
+          "text": "The Stooges и немного старого Нила Янга. Только маме не включай на полной громкости.",
+          "followUpText": "Договорились, слушаю в наушниках!",
+          "effects": {
+            "philip": 6,
+            "stress": -4
+          },
+          "logText": "Харри поделился с Филиппом любимой музыкой."
+        }
+      ]
+    },
+    {
+      "id": "msg_philip_low_relation",
+      "threadId": "philip",
+      "senderId": "philip",
+      "priority": 78,
+      "repeatable": true,
+      "cooldownHours": 48,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxRelation": 35
+      },
+      "text": "Ты вообще собираешься когда-нибудь появляться, когда обещаешь? Мама злится, но ничего не говорит.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "philip": -8,
+          "stress": 6
+        },
+        "logText": "Харри не ответил на обиженное сообщение Филиппа."
+      },
+      "replies": [
+        {
+          "id": "rep_ph_sorry",
+          "text": "Прости, Филипп. Я виноват перед вами обоими — исправлюсь.",
+          "followUpText": "Посмотрим.",
+          "effects": {
+            "philip": 7,
+            "stress": -4
+          },
+          "logText": "Харри честно извинился перед Филиппом."
+        },
+        {
+          "id": "rep_ph_def",
+          "text": "У меня сложная работа, ты потом поймёшь.",
+          "followUpText": "Я и так всё понимаю.",
+          "effects": {
+            "philip": -6,
+            "stress": 4
+          },
+          "logText": "Харри отгородился от Филиппа ссылкой на работу."
         }
       ]
     },
@@ -89,25 +628,35 @@
       "id": "msg_ellen_overtime_ping",
       "threadId": "ellen",
       "senderId": "ellen",
-      "priority": 60,
+      "priority": 70,
       "repeatable": true,
-      "cooldownHours": 48,
+      "cooldownHours": 36,
       "triggers": {
         "allowedSchedules": [
           {
-            "days": ["WEEKDAY"],
-            "timeWindows": ["EVENING"]
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
           }
         ],
-        "alcoholStages": ["SOBER", "DRINKING"],
-        "minStress": 65,
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "minStress": 60,
         "requiresOvertime": true,
         "requiresActiveCase": true
       },
       "text": "Ты всё ещё сидишь над папкой? Выключи лампу и иди домой, труп до утра не убежит.",
       "ignoreTimeoutMinutes": 180,
       "ignorePenalty": {
-        "effects": { "ellen": -3, "stress": 4 },
+        "effects": {
+          "ellen": -3,
+          "stress": 4
+        },
         "logText": "Харри проигнорировал предупреждение Эллен о переработке."
       },
       "replies": [
@@ -115,15 +664,179 @@
           "id": "rep_leave",
           "text": "Ладно, сворачиваюсь через десять минут.",
           "followUpText": "Вот и правильно. До утра.",
-          "effects": { "ellen": 4, "stress": -5 },
+          "effects": {
+            "ellen": 4,
+            "stress": -5
+          },
           "logText": "Харри послушал Эллен и решил не сидеть в участке до ночи."
         },
         {
           "id": "rep_stay",
           "text": "Ещё пара протоколов — и всё.",
           "followUpText": "Как об стенку горох.",
-          "effects": { "ellen": -2, "stress": 4, "energy": -5 },
+          "effects": {
+            "ellen": -2,
+            "stress": 4,
+            "energy": -5
+          },
           "logText": "Харри остался разбирать бумаги сверхурочно вопреки совету Эллен."
+        }
+      ]
+    },
+    {
+      "id": "msg_ellen_work_coffee",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "priority": 50,
+      "repeatable": true,
+      "cooldownHours": 36,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "minStress": 45
+      },
+      "text": "Хаген снова в бешенстве из-за прессы. Если нужен перерыв на пару часов — скажи, я прикрою тебя на смене.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "ellen": -2
+        },
+        "logText": "Харри не ответил Эллен на предложение помочь со сменой."
+      },
+      "replies": [
+        {
+          "id": "rep_el_thanks",
+          "text": "Спасибо, Эллен. Буду иметь в виду.",
+          "followUpText": "Держись там. И выпей воды, а не четвёртый кофе.",
+          "effects": {
+            "ellen": 5,
+            "stress": -4
+          },
+          "logText": "Харри поблагодарил Эллен за поддержку на смене."
+        },
+        {
+          "id": "rep_el_tough",
+          "text": "Сам разберусь, не первый раз.",
+          "followUpText": "Как хочешь, упрямый чёрт.",
+          "effects": {
+            "ellen": 1,
+            "stress": 1
+          },
+          "logText": "Харри коротко ответил Эллен, что справится сам."
+        }
+      ]
+    },
+    {
+      "id": "msg_ellen_friday_bar",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "priority": 52,
+      "repeatable": true,
+      "cooldownHours": 72,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 45
+      },
+      "text": "Неделя была собачья. Заглянешь на час в «Шрёдер» поужинать? Обещаю следить, чтобы ты не заказывал крепкое.",
+      "ignoreTimeoutMinutes": 240,
+      "ignorePenalty": {
+        "effects": {
+          "ellen": -3
+        },
+        "logText": "Харри не ответил Эллен на приглашение поужинать."
+      },
+      "replies": [
+        {
+          "id": "rep_el_bar1",
+          "text": "Загляну. Без крепкого — слово даю.",
+          "followUpText": "Заняла столик у окна.",
+          "effects": {
+            "ellen": 5,
+            "stress": -5
+          },
+          "logText": "Харри договорился поужинать с Эллен."
+        },
+        {
+          "id": "rep_el_bar2",
+          "text": "Лучше поеду домой, иначе точно сорвусь.",
+          "followUpText": "Умное решение. Увидимся завтра.",
+          "effects": {
+            "ellen": 3,
+            "stress": -2
+          },
+          "logText": "Харри честно отказался от бара в пользу отдыха дома."
+        }
+      ]
+    },
+    {
+      "id": "msg_ellen_binge_check",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "priority": 90,
+      "repeatable": true,
+      "cooldownHours": 18,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "BINGE"
+        ]
+      },
+      "text": "Харри, я прикрываю тебя перед Хагеном последний день. Открой дверь, когда я приеду, иначе тебя заберут принудительно.",
+      "ignoreTimeoutMinutes": 180,
+      "ignorePenalty": {
+        "effects": {
+          "ellen": -8,
+          "reputation": -6
+        },
+        "logText": "Харри проигнорировал предупреждение Эллен во время запоя."
+      },
+      "replies": [
+        {
+          "id": "rep_el_binge1",
+          "text": "Не звони Хагену. Я открою.",
+          "followUpText": "Еду. Вылей всё, что на столе.",
+          "effects": {
+            "ellen": 3,
+            "stress": -4
+          },
+          "logText": "Харри откликнулся на SMS Эллен во время запоя."
         }
       ]
     }

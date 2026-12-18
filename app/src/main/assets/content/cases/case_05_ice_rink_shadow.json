@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "case_05_ice_rink_shadow",
+  "order": 5,
+  "title": "Тень у «Йордал Амфи»",
+  "subtitle": "Подтрибунный коридор ледовой арены",
+  "synopsis": "После вечернего матча на парковке у «Йордал Амфи» найден задушенным спортивный журналист Мортен Сакс. За час до этого он сидел в соседнем кафе — в двух столиках от Филиппа.",
+  "entryNodeId": "c5_n01_arena",
+  "insightProcConfig": {
+    "chance": 0.08,
+    "conditionMode": "OR",
+    "minStress": 78,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 2
+  },
+  "npcs": [
+    {
+      "id": "coach_tor",
+      "displayName": "Тор Бакке",
+      "role": "Бывший тренер молодёжки",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "barista_nora",
+      "displayName": "Нора",
+      "role": "Бариста кафе у арены",
+      "silhouette": "npc_female"
+    },
+    {
+      "id": "chief_hagen",
+      "displayName": "Гуннар Хаген",
+      "role": "Начальник отдела",
+      "silhouette": "npc_official"
+    },
+    {
+      "id": "fixer_anon",
+      "displayName": "Скрытый абонент",
+      "role": "Букмекерская сеть",
+      "silhouette": "npc_unknown"
+    }
+  ],
+  "initialClueIds": [
+    "c5_clue_dictaphone"
+  ],
+  "clueCatalog": [
+    {
+      "id": "c5_clue_dictaphone",
+      "title": "Разбитый диктофон журналиста",
+      "description": "Карта памяти выломана, но в корпусе застрял обрывок билета на служебный вход сектора B.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "c5_clue_cafe_sketch",
+      "title": "Показания из кафе",
+      "description": "Журналист спорил с мужчиной в синей ветровке тренера. Филипп запомнил его хромоту на левую ногу.",
+      "category": "TESTIMONY"
+    },
+    {
+      "id": "c5_clue_bets",
+      "title": "Схема договорных матчей",
+      "description": "Мортен Сакс готовил статью о ставках на юниорские игры и взятках через тренера Тора Бакке.",
+      "category": "LEAD"
+    },
+    {
+      "id": "c5_clue_cord",
+      "title": "Шнур от хоккейных коньков",
+      "description": "Экспертиза подтвердила: орудие убийства — новый вощёный шнур той же партии, что лежит в раздевалке Бакке.",
+      "category": "FORENSIC"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_c05_philip_saw",
+      "threadId": "philip",
+      "senderId": "philip",
+      "senderName": "Филипп",
+      "silhouette": null,
+      "triggerNodeId": "c5_n01_arena",
+      "delayMinutes": 10,
+      "importance": "URGENT",
+      "text": "Харри, я видел новости про арену! Тот журналист сидел рядом со мной в кафе. С ним спорил высокий мужик, он заметно хромал.",
+      "unlockClueIds": [
+        "c5_clue_cafe_sketch"
+      ],
+      "ignoreTimeoutMinutes": 180,
+      "ignorePenalty": {
+        "effects": {
+          "philip": -8,
+          "ivana": -6,
+          "stress": 7
+        },
+        "logText": "Харри вовремя не ответил Филиппу, когда мальчик сообщил важную деталь."
+      },
+      "replies": [
+        {
+          "id": "r_c5_ph1",
+          "text": "Спасибо, парень. Ты молодец, но держись подальше от арены до конца недели.",
+          "followUpText": "Понял. Маме только не говори, что я так близко был, ладно?",
+          "effects": {
+            "philip": 6,
+            "stress": -3
+          },
+          "logText": "Филипп помог Харри описать подозреваемого у «Йордал Амфи»."
+        },
+        {
+          "id": "r_c5_ph2",
+          "text": "Никуда не выходи один, я сейчас позвоню маме.",
+          "followUpText": "Ну вот, опять дома запрут...",
+          "effects": {
+            "ivana": 5,
+            "philip": -2,
+            "stress": -2
+          },
+          "logText": "Харри предупредил Филиппа и Ивану о возможной опасности у арены."
+        }
+      ]
+    },
+    {
+      "id": "sms_c05_ivana_worry",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "senderName": "Ивана",
+      "silhouette": null,
+      "triggerNodeId": "c5_n02_cafe",
+      "delayMinutes": 25,
+      "importance": "NORMAL",
+      "text": "Харри, только не втягивай Филиппа в допросы. Он всё ещё ребёнок, мне страшно, что эта грязь коснётся его.",
+      "unlockClueIds": [],
+      "ignoreTimeoutMinutes": 200,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -9,
+          "stress": 7
+        },
+        "logText": "Харри не успокоил Ивану по поводу безопасности Филиппа."
+      },
+      "replies": [
+        {
+          "id": "r_c5_iv1",
+          "text": "Обещаю, его имени даже не будет в протоколе.",
+          "followUpText": "Спасибо. Закрой это дело скорее.",
+          "effects": {
+            "ivana": 7,
+            "stress": -5
+          },
+          "logText": "Харри пообещал Иване полностью оградить Филиппа от расследования."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c5_n01_arena",
+      "stageTitle": "Холодный лёд",
+      "background": "bg_hockey_arena",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c5_clue_cord"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "chief_hagen",
+          "emotion": "normal",
+          "text": "Журналист копал под нелегальные ставки в хоккее. Убийца ушёл через служебный вход сектора B."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Мы с Филиппом ходим сюда почти каждую неделю. Если убийца крутится вокруг этой арены — я достану его до выходных."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c5_ch_cafe",
+          "text": "Опросить бариста в соседнем кафе и поднять записи с камер",
+          "effects": {
+            "energy": -9,
+            "stress": 5
+          },
+          "nextNodeId": "c5_n02_cafe",
+          "logText": "Харри проверил кафе рядом с «Йордал Амфи».",
+          "waitMinutes": 120
+        },
+        {
+          "id": "c5_ch_bluff_coach",
+          "text": "Сразу накрыть служебную раздевалку сектора B (Бодрость ≥ 45)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 45,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "effects": {
+            "energy": -12,
+            "stress": 9
+          },
+          "nextNodeId": "c5_n02_cafe",
+          "failNodeId": "c5_n03_wrong_lead",
+          "insightProcNodeId": "c5_n99_insight",
+          "logText": "Харри устроил внезапный обыск в раздевалках арены.",
+          "waitMinutes": 150
+        }
+      ]
+    },
+    {
+      "id": "c5_n02_cafe",
+      "stageTitle": "Ставки на юниоров",
+      "background": "bg_cafe_diner",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c5_clue_bets"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "barista_nora",
+          "emotion": "normal",
+          "text": "«Да, я знаю этого тренера — Тор Бакке. Он после травмы колена сильно хромает. Перед уходом он был белый от злости»."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "В редакции Сакса нашли резервную копию статьи в облаке. Там фамилия Бакке на каждой странице."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c5_ch_take_bakke",
+          "text": "Взять Тора Бакке у служебного входа арены",
+          "effects": {
+            "energy": -10,
+            "stress": 8
+          },
+          "nextNodeId": "c5_n04_solved",
+          "logText": "Харри и Эллен вышли на бывшего тренера Тора Бакке.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c5_n03_wrong_lead",
+      "stageTitle": "Шум раньше времени",
+      "background": "bg_oslo_street",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": true,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "c5_clue_bets"
+      ],
+      "updatesClues": [
+        {
+          "clueId": "c5_clue_dictaphone",
+          "newDescription": "Обрывок билета принадлежал не игроку, а бывшему тренеру Тору Бакке, который успел сбежать из раздевалки.",
+          "markContradiction": true
+        }
+      ],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "Спугнули раньше времени. Бакке выбросил телефон и пытается уйти к вокзалу. Но далеко с хромой ногой он не уйдёт."
+        }
+      ],
+      "choices": [
+        {
+          "id": "c5_ch_chase",
+          "text": "Перекрыть трамвайную остановку у Грюнерлёкки и задержать Бакке",
+          "effects": {
+            "reputation": -7,
+            "stress": 10,
+            "energy": -12
+          },
+          "nextNodeId": "c5_n04_solved",
+          "logText": "Харри перехватил сбежавшего тренера у Грюнерлёкки.",
+          "waitMinutes": 90
+        }
+      ]
+    },
+    {
+      "id": "c5_n04_solved",
+      "stageTitle": "Финальная сирена",
+      "background": "bg_hockey_arena",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "coach_tor",
+          "emotion": "normal",
+          "text": "«Он хотел уничтожить мою жизнь из-за пары матчей! Вы не понимаете, сколько я был должен!»"
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "«Я понимаю достаточно, Тор. Отойди от льда — твоя игра окончена»."
+        }
+      ],
+      "choices": []
+    },
+    {
+      "id": "c5_n99_insight",
+      "stageTitle": "Хромой след",
+      "background": "bg_hockey_arena",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": true,
+      "addsClues": [
+        "c5_clue_bets"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "crisis",
+          "text": "Вощёный шнур, пропуск в сектор B и неравномерный шаг на мокром бетоне парковки. Я видел этого человека на раскатке с Филиппом — это Тор Бакке."
+        },
+        {
+          "speakerId": "ellen",
+          "emotion": "normal",
+          "text": "Бакке задержан у своего дома. Редакция подтвердила мотив — ты снова вытащил дело из воздуха, Харри."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 15,
+      "stress": -14,
+      "philip": 4
+    },
+    "insightEffects": {
+      "reputation": 9,
+      "stress": -5,
+      "philip": 2
+    },
+    "archiveSummary": "Убийство журналиста у «Йордал Амфи» раскрыто. Арестован организатор договорных матчей Тор Бакке."
+  }
+}

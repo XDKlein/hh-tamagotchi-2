@@ -39,6 +39,10 @@ class ContentRepository(private val context: Context) {
         return LoadedContentBundle(daily, cases, messages).also { cached = it }
     }
 
+    fun invalidateCache() {
+        cached = null
+    }
+
     fun findCaseById(caseId: String): CaseDefinition? =
         getBundle().cases.firstOrNull { it.id == caseId }
 
@@ -59,9 +63,22 @@ class ContentRepository(private val context: Context) {
 
         if (extraPacks.isEmpty()) return base
 
+        // Merge extra microsceneIds into existing actions with matching id, plus append new actions
+        val mergedActionsMap = base.actions.associateBy { it.id }.toMutableMap()
+        for (extraAct in extraPacks.flatMap { it.actions }) {
+            val existing = mergedActionsMap[extraAct.id]
+            if (existing != null) {
+                mergedActionsMap[extraAct.id] = existing.copy(
+                    microsceneIds = (existing.microsceneIds + extraAct.microsceneIds).distinct()
+                )
+            } else {
+                mergedActionsMap[extraAct.id] = extraAct
+            }
+        }
+
         return base.copy(
-            actions = (base.actions + extraPacks.flatMap { it.actions }).distinctBy { it.id },
-            microscenes = (base.microscenes + extraPacks.flatMap { it.microscenes }).distinctBy { it.id },
+            actions = mergedActionsMap.values.toList(),
+            microscenes = (extraPacks.flatMap { it.microscenes } + base.microscenes).distinctBy { it.id },
             crisisChains = (base.crisisChains + extraPacks.flatMap { it.crisisChains }).distinctBy { it.id },
             rehabCheckpoints = (base.rehabCheckpoints + extraPacks.flatMap { it.rehabCheckpoints }).distinctBy { it.id }
         )
@@ -105,6 +122,6 @@ class ContentRepository(private val context: Context) {
                 }.getOrDefault(emptyList())
             }
 
-        return (base + custom).distinctBy { it.id }
+        return (custom + base).distinctBy { it.id }
     }
 }

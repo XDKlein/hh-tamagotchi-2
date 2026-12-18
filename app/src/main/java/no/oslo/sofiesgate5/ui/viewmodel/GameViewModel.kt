@@ -1,5 +1,7 @@
 package no.oslo.sofiesgate5.ui.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,7 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import no.oslo.sofiesgate5.core.time.AlcoholStage
@@ -18,19 +19,29 @@ import no.oslo.sofiesgate5.core.time.toTimeWindow
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
 import no.oslo.sofiesgate5.data.model.CaseDefinition
 import no.oslo.sofiesgate5.data.model.CaseNodeDef
+import no.oslo.sofiesgate5.data.model.CrisisChoiceDef
+import no.oslo.sofiesgate5.data.model.CrisisSceneDef
 import no.oslo.sofiesgate5.data.model.DailyActionDef
 import no.oslo.sofiesgate5.data.model.DialogueBeat
 import no.oslo.sofiesgate5.data.model.GameState
 import no.oslo.sofiesgate5.data.model.MicrosceneChoiceDef
 import no.oslo.sofiesgate5.data.model.MicrosceneDef
+import no.oslo.sofiesgate5.data.model.RehabCheckpointDef
+import no.oslo.sofiesgate5.data.model.RehabChoiceDef
 import no.oslo.sofiesgate5.data.model.SmsReplyOption
 import no.oslo.sofiesgate5.data.repository.ContentRepository
 import no.oslo.sofiesgate5.data.repository.GameRepository
+import no.oslo.sofiesgate5.data.storage.CustomContentCounts
+import no.oslo.sofiesgate5.data.storage.CustomContentKind
+import no.oslo.sofiesgate5.data.storage.CustomContentManager
 import no.oslo.sofiesgate5.di.AppContainer
 import no.oslo.sofiesgate5.domain.ActionAvailability
+import no.oslo.sofiesgate5.domain.BingeStatusInfo
 import no.oslo.sofiesgate5.domain.HarryVisualState
 import no.oslo.sofiesgate5.domain.HarryVisualStateResolver
+import no.oslo.sofiesgate5.domain.RehabStatusInfo
 import java.time.format.DateTimeFormatter
+import kotlin.random.Random
 
 sealed class ActiveSceneUi {
     data class Microscene(
@@ -47,7 +58,25 @@ sealed class ActiveSceneUi {
         val node: CaseNodeDef,
         val beatIndex: Int = 0,
         val banner: String? = null,
-        val caseJustClosed: Boolean = false
+        val caseJustClosed: Boolean = false,
+        val pendingWaitMinutes: Int = 0,
+        val pendingNextStageTitle: String = "",
+        val pendingWaitingReason: String = "",
+        val statSummary: String? = null
+    ) : ActiveSceneUi()
+
+    data class CrisisScene(
+        val crisis: CrisisSceneDef,
+        val beatIndex: Int = 0,
+        val resolvedOutcome: String? = null,
+        val statSummary: String? = null
+    ) : ActiveSceneUi()
+
+    data class RehabScene(
+        val checkpoint: RehabCheckpointDef,
+        val beatIndex: Int = 0,
+        val resolvedOutcome: String? = null,
+        val statSummary: String? = null
     ) : ActiveSceneUi()
 }
 
@@ -63,6 +92,14 @@ data class MainUiSnapshot(
     val isNightVisual: Boolean,
     val homeActions: List<HomeActionUi>,
     val activeCaseDef: CaseDefinition?,
+    val caseNextStepWaitMinutes: Long,
+    val caseWaitingReason: String,
+    val isCaseStepReadyToOpen: Boolean,
+    val nextAvailableCaseTitle: String?,
+    val totalCasesAvailable: Int,
+    val customCounts: CustomContentCounts,
+    val bingeStatus: BingeStatusInfo?,
+    val rehabStatus: RehabStatusInfo?,
     val activeScene: ActiveSceneUi? = null,
     val openSmsThreadId: String? = null,
     val statusToast: String? = null
@@ -71,16 +108,17 @@ data class MainUiSnapshot(
 class GameViewModel(
     private val gameRepository: GameRepository,
     private val contentRepository: ContentRepository,
+    private val customContentManager: CustomContentManager,
     private val visualStateResolver: HarryVisualStateResolver,
     val clock: ClockProvider
 ) : ViewModel() {
 
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private val lastMicrosceneByAction = mutableMapOf<String, String>()
 
     private val _activeScene = MutableStateFlow<ActiveSceneUi?>(null)
     private val _openSmsThreadId = MutableStateFlow<String?>(null)
     private val _statusToast = MutableStateFlow<String?>(null)
-    private val _clockTick = MutableStateFlow(0L)
 
     private val _uiState = MutableStateFlow(buildSnapshot(gameRepository.state.value))
     val uiState: StateFlow<MainUiSnapshot> = _uiState.asStateFlow()
@@ -94,7 +132,6 @@ class GameViewModel(
         viewModelScope.launch {
             while (isActive) {
                 delay(30_000L)
-                _clockTick.value = System.currentTimeMillis()
                 val synced = gameRepository.syncRealTime()
                 _uiState.value = buildSnapshot(synced)
             }
@@ -117,6 +154,19 @@ class GameViewModel(
             )
         }
         val activeCaseDef = state.activeCase?.let { contentRepository.findCaseById(it.caseId) }
+        val caseWaitMinutes = gameRepository.remainingCaseWaitMinutes(state)
+        val caseWaitReason = state.activeCase?.waitingReason.orEmpty()
+        val isCaseStepReady = state.activeCase?.pendingNodeEntry == true && caseWaitMinutes <= 0L
+
+        val closedIds = state.closedCases.map { it.caseId }.toSet()
+        val nextUnplayed = if (state.activeCase == null) contentRepository.nextUnplayedCase(closedIds) else null
+        val bingeStatus = if (state.alcoholStage == AlcoholStage.BINGE) {
+            gameRepository.getBingeStatus(state)
+        } else null
+        val rehabStatus = if (state.alcoholStage == AlcoholStage.REHAB) {
+            gameRepository.getRehabStatus(state)
+        } else null
+
         return MainUiSnapshot(
             gameState = state,
             visualState = visual,
@@ -124,6 +174,14 @@ class GameViewModel(
             isNightVisual = visual.isNightVisual,
             homeActions = actions,
             activeCaseDef = activeCaseDef,
+            caseNextStepWaitMinutes = caseWaitMinutes,
+            caseWaitingReason = caseWaitReason,
+            isCaseStepReadyToOpen = isCaseStepReady,
+            nextAvailableCaseTitle = nextUnplayed?.title,
+            totalCasesAvailable = bundle.cases.size,
+            customCounts = customContentManager.getCounts(),
+            bingeStatus = bingeStatus,
+            rehabStatus = rehabStatus,
             activeScene = _activeScene.value,
             openSmsThreadId = _openSmsThreadId.value,
             statusToast = _statusToast.value
@@ -150,14 +208,72 @@ class GameViewModel(
             refreshSnapshot()
             return
         }
-        val sceneId = action.microsceneIds.firstOrNull() ?: return
-        val scene = bundle.dailyEvents.microscenes.firstOrNull { it.id == sceneId } ?: return
+        val matchingScenes = action.microsceneIds.mapNotNull { id ->
+            bundle.dailyEvents.microscenes.firstOrNull { it.id == id }
+        }
+        if (matchingScenes.isEmpty()) return
+
+        val prevId = lastMicrosceneByAction[actionId]
+        val pool = if (matchingScenes.size > 1 && prevId != null) {
+            matchingScenes.filterNot { it.id == prevId }
+        } else {
+            matchingScenes
+        }
+        val chosenScene = pool[Random.nextInt(pool.size)]
+        lastMicrosceneByAction[actionId] = chosenScene.id
+
         _activeScene.value = ActiveSceneUi.Microscene(
             actionId = action.id,
             actionTitle = action.title,
-            scene = scene,
+            scene = chosenScene,
             beatIndex = 0
         )
+        refreshSnapshot()
+    }
+
+    fun openAvailableCrisisScene() {
+        val state = gameRepository.syncRealTime()
+        if (state.alcoholStage != AlcoholStage.BINGE) {
+            _statusToast.value = "Активного кризиса запоя сейчас нет."
+            refreshSnapshot()
+            return
+        }
+        val status = gameRepository.getBingeStatus(state)
+        val crisis = status.availableCrisis
+        if (crisis == null) {
+            val wait = status.nextCrisisInMinutes
+            _statusToast.value = if (wait != null) {
+                "Следующее кризисное событие через ${formatMinutes(wait)}."
+            } else {
+                "Запой затянулся — скоро вмешается клиника."
+            }
+            refreshSnapshot()
+            return
+        }
+        _activeScene.value = ActiveSceneUi.CrisisScene(crisis = crisis, beatIndex = 0)
+        refreshSnapshot()
+    }
+
+    fun openAvailableRehabCheckpoint() {
+        val state = gameRepository.syncRealTime()
+        if (state.alcoholStage != AlcoholStage.REHAB) {
+            _statusToast.value = "Харри не в клинике."
+            refreshSnapshot()
+            return
+        }
+        val status = gameRepository.getRehabStatus(state)
+        val cp = status.availableCheckpoint
+        if (cp == null) {
+            val wait = status.nextCheckpointInMinutes
+            _statusToast.value = if (wait != null) {
+                "Следующий этап восстановления через ${formatMinutes(wait)}."
+            } else {
+                "Автоматическая выписка через ${formatMinutes(status.autoDischargeInMinutes)}."
+            }
+            refreshSnapshot()
+            return
+        }
+        _activeScene.value = ActiveSceneUi.RehabScene(checkpoint = cp, beatIndex = 0)
         refreshSnapshot()
     }
 
@@ -182,17 +298,98 @@ class GameViewModel(
             gameRepository.startNextAvailableCase()
             gameRepository.state.value.activeCase
         } ?: run {
-            _statusToast.value = "Все доступные дела пока закрыты."
+            _statusToast.value = "Все доступные дела закрыты. Импортируй новое дело (.json)!"
             refreshSnapshot()
             return
         }
-        val caseDef = contentRepository.findCaseById(active.caseId) ?: return
-        val node = caseDef.nodes.firstOrNull { it.id == active.currentNodeId } ?: return
+        val caseDef = contentRepository.findCaseById(active.caseId) ?: run {
+            _statusToast.value = "Файл активного дела не найден."
+            refreshSnapshot()
+            return
+        }
+
+        val entryResult = gameRepository.openOrEnterCurrentCaseNode()
+        if (entryResult.nextNode == null && entryResult.waitMinutes > 0) {
+            _statusToast.value = "Следующий этап дела откроется через ${formatMinutes(entryResult.waitMinutes.toLong())}."
+            refreshSnapshot()
+            return
+        }
+        val node = entryResult.nextNode ?: return
         _activeScene.value = ActiveSceneUi.CaseScene(
             caseDef = caseDef,
             node = node,
-            beatIndex = 0
+            beatIndex = 0,
+            banner = entryResult.outcomeBanner,
+            caseJustClosed = entryResult.caseJustClosed
         )
+        refreshSnapshot()
+    }
+
+    fun startNextCase() {
+        val before = gameRepository.state.value.activeCase
+        val afterState = gameRepository.startNextAvailableCase()
+        if (before == null && afterState.activeCase != null) {
+            val title = contentRepository.findCaseById(afterState.activeCase.caseId)?.title ?: ""
+            _statusToast.value = "Открыто новое дело: «$title»"
+            openActiveCaseScene()
+        } else {
+            _statusToast.value = "Нет новых нераскрытых дел — можно импортировать свой .json."
+            refreshSnapshot()
+        }
+    }
+
+    fun importCustomJson(uri: Uri, kind: CustomContentKind) {
+        val report = customContentManager.importFromUri(uri, kind)
+        if (report.success) {
+            contentRepository.invalidateCache()
+            contentRepository.getBundle(forceReload = true)
+            gameRepository.syncRealTime()
+        }
+        _statusToast.value = report.message
+        refreshSnapshot()
+    }
+
+    fun clearCustomContent() {
+        val count = customContentManager.clearAllCustomContent()
+        contentRepository.invalidateCache()
+        contentRepository.getBundle(forceReload = true)
+        _statusToast.value = if (count > 0) "Удалено пользовательских файлов: $count." else "Пользовательских файлов нет."
+        refreshSnapshot()
+    }
+
+    fun exportSaveToUri(context: Context, uri: Uri) {
+        val result = runCatching {
+            val payload = gameRepository.exportSaveJson()
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
+                writer.write(payload)
+            } ?: error("Не удалось открыть поток записи")
+        }
+        _statusToast.value = if (result.isSuccess) {
+            "Сохранение экспортировано в JSON."
+        } else {
+            "Ошибка экспорта сохранения: ${result.exceptionOrNull()?.localizedMessage ?: "отказ доступа"}."
+        }
+        refreshSnapshot()
+    }
+
+    fun importSaveFromUri(context: Context, uri: Uri) {
+        val readResult = runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("Файл сохранения пуст")
+        }
+        val raw = readResult.getOrElse { err ->
+            _statusToast.value = "Ошибка чтения сохранения: ${err.localizedMessage ?: "не удалось открыть"}."
+            refreshSnapshot()
+            return
+        }
+        val imported = gameRepository.importSaveJson(raw)
+        if (imported.isSuccess) {
+            _activeScene.value = null
+            _openSmsThreadId.value = null
+            _statusToast.value = "Сохранение успешно загружено."
+        } else {
+            _statusToast.value = "Повреждённый или неверный файл сохранения: ${imported.exceptionOrNull()?.localizedMessage ?: "ошибка JSON"}."
+        }
         refreshSnapshot()
     }
 
@@ -207,10 +404,26 @@ class GameViewModel(
                 }
             }
             is ActiveSceneUi.CaseScene -> {
-                if (current.beatIndex + 1 < current.node.beats.size) {
+                if (current.pendingWaitMinutes > 0) {
+                    _activeScene.value = null
+                } else if (current.beatIndex + 1 < current.node.beats.size) {
                     _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
                 } else if (current.node.choices.isEmpty()) {
                     _activeScene.value = null
+                }
+            }
+            is ActiveSceneUi.CrisisScene -> {
+                if (current.resolvedOutcome != null) {
+                    _activeScene.value = null
+                } else if (current.beatIndex + 1 < current.crisis.beats.size) {
+                    _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
+                }
+            }
+            is ActiveSceneUi.RehabScene -> {
+                if (current.resolvedOutcome != null) {
+                    _activeScene.value = null
+                } else if (current.beatIndex + 1 < current.checkpoint.beats.size) {
+                    _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
                 }
             }
         }
@@ -242,11 +455,40 @@ class GameViewModel(
                 node = result.nextNode,
                 beatIndex = 0,
                 banner = result.outcomeBanner,
-                caseJustClosed = result.caseJustClosed
+                caseJustClosed = result.caseJustClosed,
+                statSummary = result.appliedEffectsSummary.ifBlank { null }
+            )
+        } else if (result.waitMinutes > 0) {
+            _activeScene.value = current.copy(
+                banner = result.outcomeBanner,
+                pendingWaitMinutes = result.waitMinutes,
+                pendingNextStageTitle = result.nextStageTitle,
+                pendingWaitingReason = result.waitingReason,
+                statSummary = result.appliedEffectsSummary.ifBlank { null }
             )
         } else {
             _activeScene.value = null
         }
+        refreshSnapshot()
+    }
+
+    fun chooseCrisisOption(choice: CrisisChoiceDef) {
+        val current = _activeScene.value as? ActiveSceneUi.CrisisScene ?: return
+        val result = gameRepository.applyCrisisChoice(current.crisis, choice)
+        _activeScene.value = current.copy(
+            resolvedOutcome = result.outcomeMessage,
+            statSummary = choice.effects.formatRussianSummary()
+        )
+        refreshSnapshot()
+    }
+
+    fun chooseRehabOption(choice: RehabChoiceDef) {
+        val current = _activeScene.value as? ActiveSceneUi.RehabScene ?: return
+        val result = gameRepository.applyRehabChoice(choice)
+        _activeScene.value = current.copy(
+            resolvedOutcome = result.outcomeMessage,
+            statSummary = choice.effects.formatRussianSummary()
+        )
         refreshSnapshot()
     }
 
@@ -302,7 +544,7 @@ class GameViewModel(
 
     fun debugResetCooldowns() {
         gameRepository.debugResetCooldowns()
-        _statusToast.value = "Кулдауны сброшены"
+        _statusToast.value = "Кулдауны и таймер этапа дела сброшены"
         refreshSnapshot()
     }
 
@@ -313,8 +555,8 @@ class GameViewModel(
     }
 
     fun debugSendTestSms() {
-        gameRepository.debugSendTestSms()
-        _statusToast.value = "Отправлено тестовое SMS от Иваны"
+        gameRepository.debugTriggerPoolSms()
+        _statusToast.value = "Запущен триггер входящего SMS из пула"
         refreshSnapshot()
     }
 
@@ -328,6 +570,23 @@ class GameViewModel(
         val dt = clock.dateTimeAt(epochMillis)
         return "${dt.dayOfWeek.russianShort()} ${dt.format(timeFormatter)}"
     }
+
+    fun remainingMinutesUntil(deadlineMillis: Long): Long {
+        val now = clock.nowMillis(gameRepository.state.value.debugOffsetMillis)
+        return ((deadlineMillis - now).coerceAtLeast(0L) + 59_999L) / 60_000L
+    }
+
+    companion object {
+        fun formatMinutes(totalMinutes: Long): String {
+            val h = totalMinutes / 60
+            val m = totalMinutes % 60
+            return when {
+                h > 0 && m > 0 -> "${h}ч ${m}м"
+                h > 0 -> "${h}ч"
+                else -> "${m}м"
+            }
+        }
+    }
 }
 
 class GameViewModelFactory(private val container: AppContainer) : ViewModelProvider.Factory {
@@ -336,6 +595,7 @@ class GameViewModelFactory(private val container: AppContainer) : ViewModelProvi
         return GameViewModel(
             gameRepository = container.gameRepository,
             contentRepository = container.contentRepository,
+            customContentManager = container.customContentManager,
             visualStateResolver = container.visualStateResolver,
             clock = container.clockProvider
         ) as T

@@ -13,6 +13,8 @@ enum class BottomTab(val label: String, val iconRes: Int) {
 sealed class DeepLinkTarget {
     data object Home : DeepLinkTarget()
     data object Case : DeepLinkTarget()
+    data object Crisis : DeepLinkTarget()
+    data object Rehab : DeepLinkTarget()
     data class SmsThread(val threadId: String) : DeepLinkTarget()
     data class Event(val eventId: String) : DeepLinkTarget()
 }
@@ -24,6 +26,8 @@ fun parseDeepLinkUri(rawUri: String): DeepLinkTarget {
     return when (host) {
         "sms" -> if (segment.isNotBlank()) DeepLinkTarget.SmsThread(segment) else DeepLinkTarget.Home
         "case" -> DeepLinkTarget.Case
+        "crisis" -> DeepLinkTarget.Crisis
+        "rehab" -> DeepLinkTarget.Rehab
         "event" -> if (segment.isNotBlank()) DeepLinkTarget.Event(segment) else DeepLinkTarget.Home
         else -> DeepLinkTarget.Home
     }

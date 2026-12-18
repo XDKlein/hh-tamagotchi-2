@@ -6,10 +6,12 @@ import no.oslo.sofiesgate5.core.time.toTimeWindow
 import no.oslo.sofiesgate5.data.model.ActiveCaseState
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
 import no.oslo.sofiesgate5.data.model.CaseDefinition
+import no.oslo.sofiesgate5.data.model.CaseMessageDef
 import no.oslo.sofiesgate5.data.model.CaseNodeDef
 import no.oslo.sofiesgate5.data.model.ClosedCaseRecord
 import no.oslo.sofiesgate5.data.model.DiscoveredClue
 import no.oslo.sofiesgate5.data.model.GameState
+import no.oslo.sofiesgate5.data.model.ScheduledCaseMessage
 import no.oslo.sofiesgate5.data.model.SmsMessageItem
 import no.oslo.sofiesgate5.data.model.SmsThreadState
 import no.oslo.sofiesgate5.data.model.StatCheckDef
@@ -19,7 +21,11 @@ data class CaseTransitionResult(
     val newState: GameState,
     val nextNode: CaseNodeDef?,
     val outcomeBanner: String? = null,
-    val caseJustClosed: Boolean = false
+    val caseJustClosed: Boolean = false,
+    val waitMinutes: Int = 0,
+    val nextStageTitle: String = "",
+    val waitingReason: String = "",
+    val appliedEffectsSummary: String = ""
 )
 
 class CaseEngine(
@@ -38,11 +44,54 @@ class CaseEngine(
             caseId = caseDef.id,
             currentNodeId = caseDef.entryNodeId,
             discoveredClues = initialClues,
-            visitedNodeIds = listOf(caseDef.entryNodeId)
+            visitedNodeIds = listOf(caseDef.entryNodeId),
+            nextStepAvailableAtMillis = 0L,
+            waitingReason = "",
+            pendingNodeEntry = false,
+            notifiedReadyNodeId = null
         )
         val withCase = state.copy(activeCase = active)
             .appendJournal(nowMillis, "Открыто дело: «${caseDef.title}».", "CASE")
-        return deliverCaseMessagesForNode(withCase, caseDef, caseDef.entryNodeId, nowMillis)
+        return scheduleOrDeliverCaseMessages(withCase, caseDef, caseDef.entryNodeId, nowMillis)
+    }
+
+    fun remainingWaitMinutes(active: ActiveCaseState, nowMillis: Long): Long {
+        if (!active.pendingNodeEntry || active.nextStepAvailableAtMillis <= nowMillis) return 0L
+        return ((active.nextStepAvailableAtMillis - nowMillis) + 59_999L) / 60_000L
+    }
+
+    fun enterPendingNodeIfReady(
+        state: GameState,
+        caseDef: CaseDefinition
+    ): CaseTransitionResult {
+        val active = state.activeCase ?: return CaseTransitionResult(state, null)
+        val nowMillis = clock.nowMillis(state.debugOffsetMillis)
+        val remMin = remainingWaitMinutes(active, nowMillis)
+        val targetNode = caseDef.nodes.firstOrNull { it.id == active.currentNodeId }
+            ?: return CaseTransitionResult(state, null)
+
+        if (active.pendingNodeEntry && remMin > 0L) {
+            return CaseTransitionResult(
+                newState = state,
+                nextNode = null,
+                waitMinutes = remMin.toInt(),
+                nextStageTitle = targetNode.stageTitle,
+                waitingReason = active.waitingReason
+            )
+        }
+
+        if (!active.pendingNodeEntry) {
+            return CaseTransitionResult(state, targetNode)
+        }
+
+        return enterNodeInternal(
+            state = state,
+            caseDef = caseDef,
+            targetNode = targetNode,
+            nowMillis = nowMillis,
+            outcomeBanner = null,
+            effectsSummary = ""
+        )
     }
 
     fun applyChoice(
@@ -53,6 +102,19 @@ class CaseEngine(
         val active = state.activeCase ?: return CaseTransitionResult(state, null)
         val nowMillis = clock.nowMillis(state.debugOffsetMillis)
         val nowDt = clock.dateTimeAt(nowMillis)
+
+        // Prevent click-through if already waiting for the next step
+        val existingWait = remainingWaitMinutes(active, nowMillis)
+        if (active.pendingNodeEntry && existingWait > 0L) {
+            val targetStage = caseDef.nodes.firstOrNull { it.id == active.currentNodeId }?.stageTitle.orEmpty()
+            return CaseTransitionResult(
+                newState = state,
+                nextNode = null,
+                waitMinutes = existingWait.toInt(),
+                nextStageTitle = targetStage,
+                waitingReason = active.waitingReason
+            )
+        }
 
         var updated = state.applyEffects(choice.effects)
         if (nowDt.toTimeWindow() == TimeWindow.EVENING) {
@@ -87,20 +149,91 @@ class CaseEngine(
         val targetNode = caseDef.nodes.firstOrNull { it.id == targetNodeId }
             ?: return CaseTransitionResult(updated, null)
 
+        if (choice.logText.isNotBlank()) {
+            updated = updated.appendJournal(nowMillis, choice.logText, "CASE")
+        }
+
+        val effectsSummary = choice.effects.formatRussianSummary()
+        val waitMinutes = resolveWaitMinutes(choice, targetNode)
+
+        if (waitMinutes <= 0) {
+            return enterNodeInternal(
+                state = updated,
+                caseDef = caseDef,
+                targetNode = targetNode,
+                nowMillis = nowMillis,
+                outcomeBanner = outcomeBanner,
+                effectsSummary = effectsSummary
+            )
+        }
+
+        val reason = buildWaitingReason(targetNode)
+        val pendingActive = active.copy(
+            currentNodeId = targetNode.id,
+            insomniaBonusReady = false,
+            nextStepAvailableAtMillis = nowMillis + waitMinutes * 60_000L,
+            waitingReason = reason,
+            pendingNodeEntry = true,
+            notifiedReadyNodeId = null
+        )
+        updated = updated.copy(activeCase = pendingActive)
+
+        return CaseTransitionResult(
+            newState = updated,
+            nextNode = null,
+            outcomeBanner = outcomeBanner,
+            caseJustClosed = false,
+            waitMinutes = waitMinutes,
+            nextStageTitle = targetNode.stageTitle,
+            waitingReason = reason,
+            appliedEffectsSummary = effectsSummary
+        )
+    }
+
+    private fun resolveWaitMinutes(choice: CaseChoiceDef, targetNode: CaseNodeDef): Int {
+        if (targetNode.isInsightEnding) return 0
+        val explicit = choice.waitMinutes
+        if (explicit != null) return explicit.coerceAtLeast(0)
+        return when {
+            targetNode.isErrorBranch -> DEFAULT_ERROR_WAIT_MINUTES
+            targetNode.isCaseSolved -> DEFAULT_FINALE_WAIT_MINUTES
+            else -> DEFAULT_STEP_WAIT_MINUTES
+        }
+    }
+
+    private fun buildWaitingReason(targetNode: CaseNodeDef): String = when {
+        targetNode.isErrorBranch ->
+            "Проверка версии зашла в тупик — нужно время, чтобы перепроверить алиби и собрать новые данные."
+        targetNode.isCaseSolved ->
+            "Оформляется ордер и координируется выезд группы. Финальный этап скоро откроется."
+        else ->
+            "Харри в пути: идёт обработка улик, запрос записей и проверка показаний."
+    }
+
+    private fun enterNodeInternal(
+        state: GameState,
+        caseDef: CaseDefinition,
+        targetNode: CaseNodeDef,
+        nowMillis: Long,
+        outcomeBanner: String?,
+        effectsSummary: String
+    ): CaseTransitionResult {
+        val active = state.activeCase ?: return CaseTransitionResult(state, targetNode)
         val updatedClues = applyNodeClueChanges(active.discoveredClues, caseDef, targetNode)
         val nextActive = active.copy(
             currentNodeId = targetNode.id,
             discoveredClues = updatedClues,
             visitedNodeIds = (active.visitedNodeIds + targetNode.id).distinct(),
             errorCount = active.errorCount + if (targetNode.isErrorBranch) 1 else 0,
-            insomniaBonusReady = false
+            insomniaBonusReady = false,
+            nextStepAvailableAtMillis = 0L,
+            waitingReason = "",
+            pendingNodeEntry = false,
+            notifiedReadyNodeId = null
         )
 
-        updated = updated.copy(activeCase = nextActive)
-        if (choice.logText.isNotBlank()) {
-            updated = updated.appendJournal(nowMillis, choice.logText, "CASE")
-        }
-        updated = deliverCaseMessagesForNode(updated, caseDef, targetNode.id, nowMillis)
+        var updated = state.copy(activeCase = nextActive)
+        updated = scheduleOrDeliverCaseMessages(updated, caseDef, targetNode.id, nowMillis)
 
         if (targetNode.isCaseSolved) {
             val bonus = if (targetNode.isInsightEnding) {
@@ -119,13 +252,26 @@ class CaseEngine(
                 .applyEffects(bonus)
                 .copy(
                     activeCase = null,
+                    scheduledCaseMessages = updated.scheduledCaseMessages.filterNot { it.caseId == caseDef.id },
                     closedCases = listOf(closedRecord) + updated.closedCases
                 )
                 .appendJournal(nowMillis, "Дело «${caseDef.title}» закрыто.", "CASE")
-            return CaseTransitionResult(updated, targetNode, outcomeBanner, caseJustClosed = true)
+            return CaseTransitionResult(
+                newState = updated,
+                nextNode = targetNode,
+                outcomeBanner = outcomeBanner,
+                caseJustClosed = true,
+                appliedEffectsSummary = effectsSummary
+            )
         }
 
-        return CaseTransitionResult(updated, targetNode, outcomeBanner, caseJustClosed = false)
+        return CaseTransitionResult(
+            newState = updated,
+            nextNode = targetNode,
+            outcomeBanner = outcomeBanner,
+            caseJustClosed = false,
+            appliedEffectsSummary = effectsSummary
+        )
     }
 
     private fun evaluateCheck(state: GameState, check: StatCheckDef, insomniaBonus: Boolean): Boolean {
@@ -174,19 +320,47 @@ class CaseEngine(
         return map.values.toList()
     }
 
-    private fun deliverCaseMessagesForNode(
+    private fun scheduleOrDeliverCaseMessages(
         state: GameState,
         caseDef: CaseDefinition,
         nodeId: String,
         nowMillis: Long
     ): GameState {
         val dueMessages = caseDef.messages.filter {
-            it.triggerNodeId == nodeId && it.id !in state.firedCaseMessageIds
+            it.triggerNodeId == nodeId &&
+                it.id !in state.firedCaseMessageIds &&
+                state.scheduledCaseMessages.none { s -> s.messageId == it.id }
         }
         if (dueMessages.isEmpty()) return state
 
         var current = state
         for (msg in dueMessages) {
+            if (msg.delayMinutes <= 0) {
+                current = deliverSingleCaseMessage(current, caseDef, msg, nowMillis)
+            } else {
+                val scheduled = ScheduledCaseMessage(
+                    caseId = caseDef.id,
+                    messageId = msg.id,
+                    deliverAtMillis = nowMillis + msg.delayMinutes * 60_000L
+                )
+                current = current.copy(scheduledCaseMessages = current.scheduledCaseMessages + scheduled)
+            }
+        }
+        return current
+    }
+
+    companion object {
+        const val DEFAULT_STEP_WAIT_MINUTES = 120
+        const val DEFAULT_ERROR_WAIT_MINUTES = 150
+        const val DEFAULT_FINALE_WAIT_MINUTES = 90
+
+        fun deliverSingleCaseMessage(
+            state: GameState,
+            caseDef: CaseDefinition,
+            msg: CaseMessageDef,
+            nowMillis: Long
+        ): GameState {
+            if (msg.id in state.firedCaseMessageIds) return state
             val deadline = msg.ignoreTimeoutMinutes?.let { nowMillis + it * 60_000L }
             val smsItem = SmsMessageItem(
                 id = msg.id,
@@ -199,16 +373,17 @@ class CaseEngine(
                 ignorePenalty = msg.ignorePenalty,
                 replies = msg.replies
             )
-            current = appendIncomingSms(
-                state = current,
+            var current = appendIncomingSms(
+                state = state,
                 threadId = msg.threadId,
                 contactName = msg.senderName,
                 senderId = msg.senderId,
                 silhouette = msg.silhouette,
                 item = smsItem
-            ).copy(firedCaseMessageIds = current.firedCaseMessageIds + msg.id)
+            ).copy(firedCaseMessageIds = state.firedCaseMessageIds + msg.id)
+                .appendJournal(nowMillis, "Новое SMS по делу от ${msg.senderName}.", "SMS")
 
-            if (msg.unlockClueIds.isNotEmpty() && current.activeCase != null) {
+            if (msg.unlockClueIds.isNotEmpty() && current.activeCase != null && current.activeCase!!.caseId == caseDef.id) {
                 val active = current.activeCase!!
                 val existingIds = active.discoveredClues.map { it.id }.toSet()
                 val added = msg.unlockClueIds.filter { it !in existingIds }.mapNotNull { cid ->
@@ -217,14 +392,14 @@ class CaseEngine(
                     }
                 }
                 if (added.isNotEmpty()) {
-                    current = current.copy(activeCase = active.copy(discoveredClues = active.discoveredClues + added))
+                    current = current.copy(
+                        activeCase = active.copy(discoveredClues = active.discoveredClues + added)
+                    ).appendJournal(nowMillis, "В папку дела добавлена улика из SMS: ${added.joinToString { it.title }}.", "CASE")
                 }
             }
+            return current
         }
-        return current
-    }
 
-    companion object {
         fun appendIncomingSms(
             state: GameState,
             threadId: String,
@@ -238,7 +413,9 @@ class CaseEngine(
             if (idx >= 0) {
                 val existing = threads[idx]
                 if (existing.messages.none { it.id == item.id }) {
-                    threads[idx] = existing.copy(messages = existing.messages + item)
+                    val updated = existing.copy(messages = existing.messages + item)
+                    threads.removeAt(idx)
+                    threads.add(0, updated)
                 }
             } else {
                 threads.add(
