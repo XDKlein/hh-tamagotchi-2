@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="12"
+    android:viewportHeight="12">
+    <!-- Classic Nokia Y-shaped pixel antenna -->
+    <path
+        android:fillColor="#FF141A10"
+        android:pathData="M1,1 H11 V2.5 H9.5 L6.75,6 V11 H5.25 V6 L2.5,2.5 H1 Z M3.8,2.5 L6,5.1 L8.2,2.5 Z" />
+</vector>
