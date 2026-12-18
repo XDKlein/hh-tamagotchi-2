@@ -35,12 +35,14 @@ import no.oslo.sofiesgate5.data.model.CrisisChoiceDef
 import no.oslo.sofiesgate5.data.model.DialogueBeat
 import no.oslo.sofiesgate5.data.model.MicrosceneChoiceDef
 import no.oslo.sofiesgate5.data.model.RehabChoiceDef
+import no.oslo.sofiesgate5.data.model.SpecialEventChoiceDef
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
 import no.oslo.sofiesgate5.ui.theme.NoirCard
 import no.oslo.sofiesgate5.ui.theme.NoirCrimson
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
 import no.oslo.sofiesgate5.ui.theme.NoirSage
+import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
 import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.theme.NoirTextSecondary
 import no.oslo.sofiesgate5.ui.viewmodel.ActiveSceneUi
@@ -49,14 +51,17 @@ import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 @Composable
 fun SceneOverlaySheet(
     scene: ActiveSceneUi,
+    discoveredClueIds: Set<String>,
     isNightVisual: Boolean,
     idleBreathingEnabled: Boolean,
+    assetVersion: Int,
     assetResolver: AssetResolver,
     onAdvanceBeat: () -> Unit,
     onChooseMicroscene: (MicrosceneChoiceDef) -> Unit,
     onChooseCase: (CaseChoiceDef) -> Unit,
     onChooseCrisis: (CrisisChoiceDef) -> Unit,
     onChooseRehab: (RehabChoiceDef) -> Unit,
+    onChooseSpecialEvent: (SpecialEventChoiceDef) -> Unit,
     onClose: () -> Unit
 ) {
     val display = when (scene) {
@@ -71,12 +76,14 @@ fun SceneOverlaySheet(
             if (scene.pendingWaitMinutes > 0) {
                 val waitFormatted = GameViewModel.formatMinutes(scene.pendingWaitMinutes.toLong())
                 val stagePart = if (scene.pendingNextStageTitle.isNotBlank()) " («${scene.pendingNextStageTitle}»)" else ""
+                val frozenPart = if (scene.timerFrozen) " (таймер заморожен вне рабочего дня — можно остаться сверхурочно или подождать 09:00)" else ""
                 val debriefText = buildString {
                     append(scene.pendingWaitingReason.ifBlank { "Расследование требует времени." })
                     append("\n\nСледующий этап")
                     append(stagePart)
                     append(" откроется через ")
                     append(waitFormatted)
+                    append(frozenPart)
                     append(".")
                 }
                 val beat = DialogueBeat("harry", emotion = "smoking", text = debriefText)
@@ -116,17 +123,42 @@ fun SceneOverlaySheet(
             val more = scene.resolvedOutcome == null && scene.beatIndex + 1 < scene.checkpoint.beats.size
             SceneDisplayData(scene.checkpoint.background, scene.checkpoint.backgroundNight, "КЛИНИКА • Этап ${scene.checkpoint.order}", beat, more, scene.statSummary, null, false)
         }
+        is ActiveSceneUi.SpecialEventScene -> {
+            val beat = scene.resolvedBeat
+                ?: scene.event.beats.getOrNull(scene.beatIndex)
+                ?: DialogueBeat("harry", text = "...")
+            val more = scene.resolvedBeat == null && scene.beatIndex + 1 < scene.event.beats.size
+            val prefix = when (scene.event.kind.uppercase()) {
+                "RIVAL" -> "ВОЛЛЕР"
+                "PROBLEM" -> "КОНФЛИКТ"
+                "FOLLOWUP" -> "ПОСЛЕДСТВИЕ"
+                else -> "СОБЫТИЕ"
+            }
+            SceneDisplayData(
+                bgDay = scene.event.background,
+                bgNight = scene.event.backgroundNight,
+                titleBadge = "$prefix • ${scene.event.title}",
+                beat = beat,
+                hasMoreBeats = more,
+                statSummary = scene.statSummary,
+                banner = scene.checkBanner,
+                bannerHighlightAmber = scene.checkBanner?.contains("пройдена") == true
+            )
+        }
     }
 
     val caseDef: CaseDefinition? = (scene as? ActiveSceneUi.CaseScene)?.caseDef
     val speakerMeta = resolveSpeakerDisplay(display.beat, caseDef)
+    val isUrgentBadge = scene is ActiveSceneUi.CrisisScene ||
+        (scene is ActiveSceneUi.SpecialEventScene && scene.event.kind.uppercase() in setOf("RIVAL", "PROBLEM"))
 
     Box(modifier = Modifier.fillMaxSize().background(NoirGraphite)) {
         NoirBackground(
             assetResolver = assetResolver,
             dayBackground = display.bgDay,
             nightBackground = display.bgNight,
-            isNight = isNightVisual
+            isNight = isNightVisual,
+            assetVersion = assetVersion
         )
 
         LiveCharacterSprite(
@@ -138,6 +170,7 @@ fun SceneOverlaySheet(
                 isSmoking = display.beat.speakerId.equals("harry", true) && display.beat.emotion.equals("smoking", true)
             ),
             idleBreathingEnabled = idleBreathingEnabled,
+            assetVersion = assetVersion,
             spriteHeight = 400.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -155,7 +188,7 @@ fun SceneOverlaySheet(
             Text(
                 text = display.titleBadge,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (scene is ActiveSceneUi.CrisisScene) NoirCrimson else NoirAmber,
+                color = if (isUrgentBadge) NoirCrimson else NoirAmber,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color(0xCC121417))
@@ -206,7 +239,7 @@ fun SceneOverlaySheet(
                 Text(
                     text = speakerMeta.displayName,
                     style = MaterialTheme.typography.titleSmall,
-                    color = NoirAmber
+                    color = if (display.beat.speakerId.equals("waaler", true)) NoirCrimson else NoirAmber
                 )
                 if (speakerMeta.role.isNotBlank()) {
                     Text(
@@ -266,6 +299,15 @@ fun SceneOverlaySheet(
                         Text("Готово")
                     }
                 }
+                scene is ActiveSceneUi.SpecialEventScene && scene.resolvedBeat != null -> {
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
+                    ) {
+                        Text("Закрыть")
+                    }
+                }
                 scene is ActiveSceneUi.CrisisScene && scene.resolvedOutcome != null -> {
                     Button(
                         onClick = onClose,
@@ -288,6 +330,17 @@ fun SceneOverlaySheet(
                     scene.scene.choices.forEach { choice ->
                         OutlinedButton(
                             onClick = { onChooseMicroscene(choice) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
+                        }
+                    }
+                }
+                scene is ActiveSceneUi.SpecialEventScene -> {
+                    scene.event.choices.forEach { choice ->
+                        OutlinedButton(
+                            onClick = { onChooseSpecialEvent(choice) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -328,12 +381,41 @@ fun SceneOverlaySheet(
                         }
                     } else {
                         scene.node.choices.forEach { choice ->
+                            val missingReq = choice.requiredClueIds.filter { it !in discoveredClueIds }
+                            val matchedBonus = choice.bonusClueIds.firstOrNull { it in discoveredClueIds }
+                            val enabled = missingReq.isEmpty()
+
                             OutlinedButton(
                                 onClick = { onChooseCase(choice) },
+                                enabled = enabled,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text(choice.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary, modifier = Modifier.padding(vertical = 3.dp))
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = choice.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (enabled) NoirTextPrimary else NoirTextMuted
+                                    )
+                                    if (!enabled) {
+                                        val clueName = scene.caseDef.clueCatalog.firstOrNull { it.id == missingReq.first() }?.title ?: missingReq.first()
+                                        Text(
+                                            text = "Требуется улика: $clueName (проверь SMS / папку дела)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NoirCrimson
+                                        )
+                                    } else if (matchedBonus != null) {
+                                        val clueName = scene.caseDef.clueCatalog.firstOrNull { it.id == matchedBonus }?.title ?: matchedBonus
+                                        Text(
+                                            text = "Улика: $clueName ✓ (+25 к проверке)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NoirSage
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -370,6 +452,7 @@ private fun resolveSpeakerDisplay(beat: DialogueBeat, caseDef: CaseDefinition?):
             "ivana" -> "Ивана"
             "philip" -> "Филипп"
             "ellen" -> "Эллен"
+            "waaler" -> "Том Воллер"
             "npc_official" -> "Полиция Осло"
             "npc_female" -> "Свидетельница"
             "npc_male" -> "Свидетель"
@@ -382,6 +465,7 @@ private fun resolveSpeakerDisplay(beat: DialogueBeat, caseDef: CaseDefinition?):
             "ivana" -> "Психолог, Барнехус"
             "philip" -> "12 лет"
             "ellen" -> "Напарница"
+            "waaler" -> "Инспектор (соперник)"
             else -> ""
         }
     val silhouette = npc?.silhouette ?: if (id == "ellen") "npc_female" else null

@@ -218,12 +218,30 @@
       ],
       "choices": [
         {
+          "id": "c6_ch_paint_trap",
+          "text": "Связать свинцовые белила с мастерской Валле и перекрыть третий мост",
+          "requiredClueIds": [
+            "c6_clue_paint"
+          ],
+          "bonusClueIds": [
+            "c6_clue_paint"
+          ],
+          "effects": {
+            "energy": -10,
+            "stress": 6,
+            "reputation": 5
+          },
+          "nextNodeId": "c6_n04_finale",
+          "waitMinutes": 90,
+          "logText": "Экспертиза свинцовых белил от Эллен замкнула ловушку на третьем мосту."
+        },
+        {
           "id": "c6_ch_bridge_trap",
           "text": "Вместе с Эллен перехватить Эрика Валле у третьего моста (Бодрость ≥ 30)",
           "check": {
             "stat": "energy",
             "operator": "GTE",
-            "threshold": 30,
+            "threshold": 55,
             "hidden": true,
             "allowInsightProc": true
           },
@@ -235,7 +253,10 @@
           "failNodeId": "c6_n03_ambush_miss",
           "insightProcNodeId": "c6_n99_insight",
           "logText": "Харри и Эллен устроили засаду у третьего моста Акерсельвы.",
-          "waitMinutes": 90
+          "waitMinutes": 90,
+          "bonusClueIds": [
+            "c6_clue_paint"
+          ]
         }
       ]
     },

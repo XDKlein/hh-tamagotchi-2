@@ -15,6 +15,7 @@ sealed class DeepLinkTarget {
     data object Case : DeepLinkTarget()
     data object Crisis : DeepLinkTarget()
     data object Rehab : DeepLinkTarget()
+    data object SpecialEvent : DeepLinkTarget()
     data class SmsThread(val threadId: String) : DeepLinkTarget()
     data class Event(val eventId: String) : DeepLinkTarget()
 }
@@ -28,6 +29,7 @@ fun parseDeepLinkUri(rawUri: String): DeepLinkTarget {
         "case" -> DeepLinkTarget.Case
         "crisis" -> DeepLinkTarget.Crisis
         "rehab" -> DeepLinkTarget.Rehab
+        "special_event" -> DeepLinkTarget.SpecialEvent
         "event" -> if (segment.isNotBlank()) DeepLinkTarget.Event(segment) else DeepLinkTarget.Home
         else -> DeepLinkTarget.Home
     }

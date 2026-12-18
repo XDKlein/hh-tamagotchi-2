@@ -91,6 +91,17 @@ class HarryPhoneWidget : GlanceAppWidget() {
                     showEnvelope = false
                 )
             }
+            !state.pendingSpecialEventId.isNullOrBlank() -> {
+                val ev = container.gameRepository.getPendingSpecialEvent(state)
+                val prefix = if (ev?.kind.equals("RIVAL", true)) "! ВОЛЛЕР" else "!"
+                NokiaAlertStrip(
+                    text = "$prefix ${ev?.title ?: "Срочное событие"}",
+                    deepLinkUri = "sofiesgate://special_event",
+                    isInverted = true,
+                    showEnvelope = false,
+                    extraBadge = if (unreadCount > 0) "SMS:$unreadCount" else null
+                )
+            }
             firstUnreadThread != null && firstUnreadMsg != null -> {
                 NokiaAlertStrip(
                     text = "${firstUnreadThread.contactName}: ${firstUnreadMsg.text}",
@@ -118,6 +129,10 @@ class HarryPhoneWidget : GlanceAppWidget() {
                 } else if (state.activeCase.pendingNodeEntry && waitMin <= 0L) {
                     val stage = caseDef.nodes.firstOrNull { it.id == state.activeCase.currentNodeId }?.stageTitle ?: "Этап"
                     "Дело: готов «$stage»"
+                } else if (waitMin > 0L && state.activeCase.overtimePromptPending) {
+                    "Дело: остаться сверхурочно?"
+                } else if (waitMin > 0L && state.activeCase.timerFrozen) {
+                    "Дело (пауза до 09:00)"
                 } else if (waitMin > 0L) {
                     val h = waitMin / 60
                     val m = waitMin % 60
@@ -148,6 +163,8 @@ class HarryPhoneWidget : GlanceAppWidget() {
                 NokiaSoftkey("Кризис", "sofiesgate://crisis")
             state.alcoholStage == AlcoholStage.REHAB && !state.pendingRehabCheckpointId.isNullOrBlank() ->
                 NokiaSoftkey("Клиника", "sofiesgate://rehab")
+            !state.pendingSpecialEventId.isNullOrBlank() ->
+                NokiaSoftkey("Событие", "sofiesgate://special_event")
             firstUnreadThread != null ->
                 NokiaSoftkey(
                     label = if (unreadCount > 1) "SMS($unreadCount)" else "SMS",

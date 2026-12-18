@@ -31,25 +31,40 @@ fun NoirBackground(
     nightBackground: String?,
     isNight: Boolean,
     dimmedForSleep: Boolean = false,
+    assetVersion: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    val resolved = remember(dayBackground, nightBackground, isNight) {
+    val resolved = remember(dayBackground, nightBackground, isNight, assetVersion) {
         assetResolver.resolveBackground(dayBackground, nightBackground, isNight)
+    }
+    val customBitmap = remember(resolved.customFilePath, assetVersion) {
+        resolved.customFilePath?.let { assetResolver.loadCustomImageBitmap(it, maxDimPx = 1600) }
     }
 
     Box(modifier = modifier.fillMaxSize().background(NoirGraphite)) {
-        if (resolved.hasRealAsset) {
-            Image(
-                painter = painterResource(id = resolved.drawableResId),
-                contentDescription = resolved.resolvedName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            NoirProceduralBackgroundFallback(
-                assetName = resolved.requestedName,
-                isNight = isNight
-            )
+        when {
+            customBitmap != null -> {
+                Image(
+                    bitmap = customBitmap,
+                    contentDescription = resolved.resolvedName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            resolved.drawableResId != 0 -> {
+                Image(
+                    painter = painterResource(id = resolved.drawableResId),
+                    contentDescription = resolved.resolvedName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            else -> {
+                NoirProceduralBackgroundFallback(
+                    assetName = resolved.requestedName,
+                    isNight = isNight
+                )
+            }
         }
 
         // Top and bottom vignette for crisp text readability
@@ -100,7 +115,6 @@ private fun NoirProceduralBackgroundFallback(
             .background(Brush.verticalGradient(listOf(topColor, midColor, NoirGraphite)))
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Subtle angular geometric Oslo rain / facade planes
             drawLine(
                 color = Color(0x18FFFFFF),
                 start = Offset(size.width * 0.15f, 0f),
@@ -122,7 +136,6 @@ private fun NoirProceduralBackgroundFallback(
                 center = Offset(size.width * 0.52f, size.height * 0.34f),
                 radius = size.width * 0.55f
             )
-            // Subtle lamp bar
             drawLine(
                 color = NoirAmber.copy(alpha = 0.25f),
                 start = Offset(size.width * 0.38f, size.height * 0.24f),

@@ -101,11 +101,15 @@ data class CaseChoiceDef(
     val id: String,
     val text: String,
     val check: StatCheckDef? = null,
+    val requiredClueIds: List<String> = emptyList(),
+    val bonusClueIds: List<String> = emptyList(),
     val effects: StatEffects = StatEffects(),
     val nextNodeId: String,
     val failNodeId: String? = null,
     val insightProcNodeId: String? = null,
     val waitMinutes: Int? = null,
+    val triggersEventId: String? = null,
+    val eventDelayMinutes: Int = 0,
     val logText: String = ""
 )
 

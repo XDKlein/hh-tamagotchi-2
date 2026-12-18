@@ -59,6 +59,9 @@ fun HarryHomeScreen(
     onOpenCaseClick: () -> Unit,
     onOpenCrisisClick: () -> Unit,
     onOpenRehabClick: () -> Unit,
+    onOpenSpecialEventClick: () -> Unit,
+    onApproveOvertime: () -> Unit,
+    onDeclineOvertime: () -> Unit,
     onDismissAlert: () -> Unit
 ) {
     val state = snapshot.gameState
@@ -80,7 +83,8 @@ fun HarryHomeScreen(
             dayBackground = visual.backgroundDay,
             nightBackground = visual.backgroundNight,
             isNight = visual.isNightVisual,
-            dimmedForSleep = state.isSleeping
+            dimmedForSleep = state.isSleeping,
+            assetVersion = snapshot.assetVersion
         )
 
         if (visual.harryEmotion != null && !state.isSleeping) {
@@ -92,6 +96,7 @@ fun HarryHomeScreen(
                     isSmoking = visual.isSmokingVisual
                 ),
                 idleBreathingEnabled = state.settings.idleBreathingEnabled,
+                assetVersion = snapshot.assetVersion,
                 spriteHeight = 410.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -113,6 +118,7 @@ fun HarryHomeScreen(
             }
         }
 
+        // Top HUD: Clock + Special Event / Overtime Prompt / Critical Alert
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -136,7 +142,11 @@ fun HarryHomeScreen(
                 }
                 if (state.activeCase != null && state.alcoholStage != AlcoholStage.BINGE && state.alcoholStage != AlcoholStage.REHAB) {
                     val waitMin = snapshot.caseNextStepWaitMinutes
-                    val pillText = if (waitMin > 0L) "Дело • ${GameViewModel.formatMinutes(waitMin)}" else "К делу →"
+                    val pillText = when {
+                        waitMin > 0L && snapshot.caseTimerFrozen -> "Дело • пауза"
+                        waitMin > 0L -> "Дело • ${GameViewModel.formatMinutes(waitMin)}"
+                        else -> "К делу →"
+                    }
                     val pillColor = if (waitMin > 0L) NoirTextSecondary else NoirAmber
                     Text(
                         text = pillText,
@@ -149,6 +159,80 @@ fun HarryHomeScreen(
                             .clickable { onOpenCaseClick() }
                             .padding(horizontal = 9.dp, vertical = 6.dp)
                     )
+                }
+            }
+
+            // Special / Rival / Problem Event Banner
+            snapshot.pendingSpecialEvent?.let { ev ->
+                val isHostile = ev.kind.uppercase() in setOf("RIVAL", "PROBLEM")
+                val borderCol = if (isHostile) NoirCrimson else NoirAmber
+                val bgCol = if (isHostile) Color(0xEB2A171B) else Color(0xEB232018)
+                val prefix = when (ev.kind.uppercase()) {
+                    "RIVAL" -> "ВОЛЛЕР"
+                    "PROBLEM" -> "ПРОБЛЕМА"
+                    "FOLLOWUP" -> "ПОСЛЕДСТВИЕ"
+                    else -> "СОБЫТИЕ"
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(bgCol)
+                        .border(1.dp, borderCol, RoundedCornerShape(10.dp))
+                        .clickable { onOpenSpecialEventClick() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(prefix, style = MaterialTheme.typography.labelSmall, color = borderCol)
+                        Text(ev.title, style = MaterialTheme.typography.titleSmall, color = NoirTextPrimary)
+                    }
+                    Text("Открыть →", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                }
+            }
+
+            // End-of-workday Overtime Decision Card
+            if (snapshot.caseOvertimePromptPending && snapshot.caseNextStepWaitMinutes > 0L) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xEB191E26))
+                        .border(1.dp, NoirAmber, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "РАБОЧИЙ ДЕНЬ ОКОНЧЕН • ОСТАЛОСЬ ${GameViewModel.formatMinutes(snapshot.caseNextStepWaitMinutes).uppercase()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber
+                    )
+                    Text(
+                        text = "Остаться сверхурочно (Бодрость -10, Стресс +12, Ивана -6) или уйти домой и заморозить таймер дела до 09:00?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextPrimary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onApproveOvertime,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Сверхурочно", style = MaterialTheme.typography.labelSmall, color = NoirGraphite)
+                        }
+                        OutlinedButton(
+                            onClick = onDeclineOvertime,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Домой (пауза)", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                        }
+                    }
                 }
             }
 

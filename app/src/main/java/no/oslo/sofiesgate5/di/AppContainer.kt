@@ -19,6 +19,7 @@ import no.oslo.sofiesgate5.domain.CrisisAndRehabEngine
 import no.oslo.sofiesgate5.domain.HarryVisualStateResolver
 import no.oslo.sofiesgate5.domain.SimulationEngine
 import no.oslo.sofiesgate5.domain.SmsEngine
+import no.oslo.sofiesgate5.domain.SpecialEventsEngine
 import no.oslo.sofiesgate5.widget.HarryPhoneWidgetUpdater
 
 class AppContainer(private val appContext: Context) {
@@ -35,6 +36,7 @@ class AppContainer(private val appContext: Context) {
     val caseEngine: CaseEngine = CaseEngine(clockProvider)
     val smsEngine: SmsEngine = SmsEngine(clockProvider)
     val crisisAndRehabEngine: CrisisAndRehabEngine = CrisisAndRehabEngine()
+    val specialEventsEngine: SpecialEventsEngine = SpecialEventsEngine(clockProvider)
     val visualStateResolver: HarryVisualStateResolver = HarryVisualStateResolver(clockProvider)
     val notificationHelper: NoirNotificationHelper = NoirNotificationHelper(appContext, clockProvider)
 
@@ -46,7 +48,8 @@ class AppContainer(private val appContext: Context) {
         cooldownManager = cooldownManager,
         caseEngine = caseEngine,
         smsEngine = smsEngine,
-        crisisAndRehabEngine = crisisAndRehabEngine
+        crisisAndRehabEngine = crisisAndRehabEngine,
+        specialEventsEngine = specialEventsEngine
     ).apply {
         onWidgetSyncRequested = {
             appScope.launch {

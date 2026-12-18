@@ -210,15 +210,45 @@
       ],
       "choices": [
         {
-          "id": "c4_ch_crack_berg",
-          "text": "Поставить доктора Берга перед фактом и забрать обоих",
+          "id": "c4_ch_badge_proof",
+          "text": "Выложить перед Бергом лог дубликата карты Сигне",
+          "requiredClueIds": [
+            "c4_clue_badge"
+          ],
+          "bonusClueIds": [
+            "c4_clue_badge"
+          ],
           "effects": {
-            "energy": -12,
-            "stress": 8
+            "energy": -8,
+            "stress": 4,
+            "reputation": 5
           },
           "nextNodeId": "c4_n04_solved",
-          "logText": "Харри предъявил главврачу Бергу улики по сговору с Йонасом Виком.",
-          "waitMinutes": 90
+          "waitMinutes": 90,
+          "logText": "Лог электронного замка из SMS Эллен не оставил доктору Бергу шансов."
+        },
+        {
+          "id": "c4_ch_crack_berg",
+          "text": "Попытаться расколоть Берга без логов (Доверие ≥ 60)",
+          "check": {
+            "stat": "reputation",
+            "operator": "GTE",
+            "threshold": 60,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "bonusClueIds": [
+            "c4_clue_badge"
+          ],
+          "effects": {
+            "energy": -12,
+            "stress": 9
+          },
+          "nextNodeId": "c4_n04_solved",
+          "failNodeId": "c4_n03_wrong_nurse",
+          "insightProcNodeId": "c4_n99_insight",
+          "waitMinutes": 90,
+          "logText": "Харри пошёл на жёсткую очную ставку с доктором Бергом."
         }
       ]
     },

@@ -12,7 +12,9 @@ data class DailyEventsPack(
     val actions: List<DailyActionDef> = emptyList(),
     val microscenes: List<MicrosceneDef> = emptyList(),
     val crisisChains: List<CrisisSceneDef> = emptyList(),
-    val rehabCheckpoints: List<RehabCheckpointDef> = emptyList()
+    val rehabCheckpoints: List<RehabCheckpointDef> = emptyList(),
+    val specialEvents: List<SpecialEventDef> = emptyList(),
+    val outgoingSmsTemplates: List<OutgoingSmsTemplateDef> = emptyList()
 )
 
 @Serializable
@@ -67,6 +69,8 @@ data class MicrosceneChoiceDef(
     val effects: StatEffects = StatEffects(),
     val actionFlags: ActionFlags = ActionFlags(),
     val followUpBeat: DialogueBeat? = null,
+    val triggersEventId: String? = null,
+    val eventDelayMinutes: Int = 0,
     val logText: String = ""
 )
 
@@ -109,5 +113,59 @@ data class RehabChoiceDef(
     val text: String,
     val effects: StatEffects = StatEffects(),
     val rehabProgressDelta: Int = 1,
+    val logText: String = ""
+)
+
+@Serializable
+data class SpecialEventDef(
+    val id: String,
+    val title: String,
+    val kind: String = "PROBLEM", // PROBLEM, RIVAL, FOLLOWUP, RARE
+    val priority: Int = 50,
+    val cooldownHours: Int = 36,
+    val manualTriggerOnly: Boolean = false,
+    val triggers: SpecialEventTriggers = SpecialEventTriggers(),
+    val background: String = "bg_oslo_street",
+    val backgroundNight: String? = null,
+    val beats: List<DialogueBeat> = emptyList(),
+    val choices: List<SpecialEventChoiceDef> = emptyList()
+)
+
+@Serializable
+data class SpecialEventTriggers(
+    val allowedSchedules: List<ScheduleRule> = emptyList(),
+    val alcoholStages: List<AlcoholStage> = listOf(AlcoholStage.SOBER, AlcoholStage.DRINKING),
+    val maxIvanaRelation: Int? = null,
+    val maxPhilipRelation: Int? = null,
+    val maxReputation: Int? = null,
+    val minStress: Int? = null,
+    val requiresActiveCase: Boolean = false,
+    val chance: Double = 0.35
+)
+
+@Serializable
+data class SpecialEventChoiceDef(
+    val id: String,
+    val text: String,
+    val check: StatCheckDef? = null,
+    val effects: StatEffects = StatEffects(),
+    val failEffects: StatEffects? = null,
+    val followUpBeat: DialogueBeat? = null,
+    val failFollowUpBeat: DialogueBeat? = null,
+    val grantsCaseBonus: Boolean = false,
+    val logText: String = "",
+    val failLogText: String = ""
+)
+
+@Serializable
+data class OutgoingSmsTemplateDef(
+    val id: String,
+    val targetThreadId: String,
+    val label: String,
+    val outgoingText: String,
+    val replyText: String,
+    val effects: StatEffects = StatEffects(),
+    val triggersEventId: String? = null,
+    val eventDelayMinutes: Int = 0,
     val logText: String = ""
 )

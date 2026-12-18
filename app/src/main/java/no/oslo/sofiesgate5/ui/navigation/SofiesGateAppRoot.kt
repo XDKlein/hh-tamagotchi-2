@@ -1,8 +1,10 @@
 package no.oslo.sofiesgate5.ui.navigation
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -11,6 +13,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.ui.components.SceneOverlaySheet
@@ -38,6 +42,7 @@ import no.oslo.sofiesgate5.ui.theme.NoirCard
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
 import no.oslo.sofiesgate5.ui.theme.NoirSlate
 import no.oslo.sofiesgate5.ui.theme.NoirTextMuted
+import no.oslo.sofiesgate5.ui.theme.NoirTextPrimary
 import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 
 @Composable
@@ -81,6 +86,11 @@ fun SofiesGateAppRoot(
                     selectedTab = BottomTab.HARRY
                     viewModel.openAvailableRehabCheckpoint()
                 }
+                is DeepLinkTarget.SpecialEvent -> {
+                    viewModel.closeSmsThread()
+                    selectedTab = BottomTab.HARRY
+                    viewModel.openPendingSpecialEvent()
+                }
                 is DeepLinkTarget.SmsThread -> {
                     selectedTab = BottomTab.PEOPLE
                     viewModel.openSmsThread(target.threadId)
@@ -108,18 +118,37 @@ fun SofiesGateAppRoot(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (openThread != null) {
+            val templatesForThread = snapshot.outgoingSmsTemplates.filter {
+                it.targetThreadId.equals(openThread.threadId, ignoreCase = true)
+            }
             ChatThreadScreen(
                 thread = openThread,
+                outgoingTemplates = templatesForThread,
+                outgoingCooldownMinutes = viewModel.remainingOutgoingSmsMinutes(openThread.threadId),
                 formatTime = { viewModel.formatTimestamp(it) },
                 remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
                 onReply = { messageId, reply -> viewModel.replyToSms(openThread.threadId, messageId, reply) },
+                onSendOutgoing = { template -> viewModel.sendOutgoingSms(template) },
                 onBack = { viewModel.closeSmsThread() }
             )
         } else {
             val unreadSms = snapshot.gameState.unreadSmsCount()
             Scaffold(
                 containerColor = NoirGraphite,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
+                snackbarHost = {
+                    SnackbarHost(hostState = snackbarHostState) { data ->
+                        Snackbar(
+                            snackbarData = data,
+                            containerColor = NoirCard,
+                            contentColor = NoirTextPrimary,
+                            actionColor = NoirAmber,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                        )
+                    }
+                },
                 bottomBar = {
                     NavigationBar(containerColor = NoirSlate) {
                         BottomTab.entries.forEach { tab ->
@@ -167,12 +196,17 @@ fun SofiesGateAppRoot(
                             onOpenCaseClick = { viewModel.openActiveCaseScene() },
                             onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
                             onOpenRehabClick = { viewModel.openAvailableRehabCheckpoint() },
+                            onOpenSpecialEventClick = { viewModel.openPendingSpecialEvent() },
+                            onApproveOvertime = { viewModel.approveOvertime() },
+                            onDeclineOvertime = { viewModel.declineOvertime() },
                             onDismissAlert = { viewModel.dismissPendingAlert() }
                         )
                         BottomTab.CASE -> CaseFolderScreen(
                             snapshot = snapshot,
                             onContinueCase = { viewModel.openActiveCaseScene() },
                             onStartNextCase = { viewModel.startNextCase() },
+                            onApproveOvertime = { viewModel.approveOvertime() },
+                            onDeclineOvertime = { viewModel.declineOvertime() },
                             onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
                             formatTime = { viewModel.formatTimestamp(it) }
                         )
@@ -181,6 +215,7 @@ fun SofiesGateAppRoot(
                             onSocialActionClick = { viewModel.startDailyAction(it) },
                             onOpenThread = { viewModel.openSmsThread(it) },
                             onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
+                            remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
                             formatTime = { viewModel.formatTimestamp(it) }
                         )
                         BottomTab.JOURNAL -> JournalSettingsScreen(
@@ -189,6 +224,8 @@ fun SofiesGateAppRoot(
                             onToggleIdleBreathing = { viewModel.setIdleBreathing(it) },
                             onToggleQuietHours = { viewModel.setQuietHours(it) },
                             onImportCustomJson = { uri, kind -> viewModel.importCustomJson(uri, kind) },
+                            onSaveCustomEventJson = { raw -> viewModel.saveCustomEventJsonText(raw) },
+                            onImportCustomImage = { uri, key, kind -> viewModel.importCustomImageAsset(uri, key, kind) },
                             onClearCustomContent = { viewModel.clearCustomContent() },
                             onExportSaveUri = { uri -> viewModel.exportSaveToUri(context, uri) },
                             onImportSaveUri = { uri -> viewModel.importSaveFromUri(context, uri) },
@@ -196,6 +233,7 @@ fun SofiesGateAppRoot(
                             onDebugResetCooldowns = { viewModel.debugResetCooldowns() },
                             onDebugForceStage = { viewModel.debugForceStage(it) },
                             onDebugSendTestSms = { viewModel.debugSendTestSms() },
+                            onDebugTriggerSpecialEvent = { kind -> viewModel.debugTriggerSpecialEvent(kind) },
                             onDebugResetStats = { viewModel.debugResetStats() }
                         )
                     }
@@ -203,17 +241,21 @@ fun SofiesGateAppRoot(
             }
         }
 
+        val discoveredClueIds = snapshot.gameState.activeCase?.discoveredClues?.map { it.id }?.toSet().orEmpty()
         snapshot.activeScene?.let { activeScene ->
             SceneOverlaySheet(
                 scene = activeScene,
+                discoveredClueIds = discoveredClueIds,
                 isNightVisual = snapshot.isNightVisual,
                 idleBreathingEnabled = snapshot.gameState.settings.idleBreathingEnabled,
+                assetVersion = snapshot.assetVersion,
                 assetResolver = assetResolver,
                 onAdvanceBeat = { viewModel.advanceSceneBeat() },
                 onChooseMicroscene = { viewModel.chooseMicrosceneOption(it) },
                 onChooseCase = { viewModel.chooseCaseOption(it) },
                 onChooseCrisis = { viewModel.chooseCrisisOption(it) },
                 onChooseRehab = { viewModel.chooseRehabOption(it) },
+                onChooseSpecialEvent = { viewModel.chooseSpecialEventOption(it) },
                 onClose = { viewModel.closeScene() }
             )
         }

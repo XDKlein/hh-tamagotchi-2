@@ -86,7 +86,7 @@
       "unlockClueIds": [
         "c5_clue_cafe_sketch"
       ],
-      "ignoreTimeoutMinutes": 180,
+      "ignoreTimeoutMinutes": 65,
       "ignorePenalty": {
         "effects": {
           "philip": -8,
@@ -130,7 +130,7 @@
       "importance": "NORMAL",
       "text": "Харри, только не втягивай Филиппа в допросы. Он всё ещё ребёнок, мне страшно, что эта грязь коснётся его.",
       "unlockClueIds": [],
-      "ignoreTimeoutMinutes": 200,
+      "ignoreTimeoutMinutes": 65,
       "ignorePenalty": {
         "effects": {
           "ivana": -9,
@@ -239,15 +239,45 @@
       ],
       "choices": [
         {
-          "id": "c5_ch_take_bakke",
-          "text": "Взять Тора Бакке у служебного входа арены",
+          "id": "c5_ch_philip_lead",
+          "text": "Сопоставить хромоту из описания Филиппа с тренером Тором Бакке",
+          "requiredClueIds": [
+            "c5_clue_cafe_sketch"
+          ],
+          "bonusClueIds": [
+            "c5_clue_cafe_sketch"
+          ],
           "effects": {
-            "energy": -10,
-            "stress": 8
+            "energy": -8,
+            "stress": 5,
+            "philip": 3
           },
           "nextNodeId": "c5_n04_solved",
-          "logText": "Харри и Эллен вышли на бывшего тренера Тора Бакке.",
-          "waitMinutes": 90
+          "waitMinutes": 90,
+          "logText": "Наблюдательность Филиппа позволила мгновенно вычислить Тора Бакке."
+        },
+        {
+          "id": "c5_ch_take_bakke",
+          "text": "Взять Бакке по косвенным данным редакции (Бодрость ≥ 55)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 55,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "bonusClueIds": [
+            "c5_clue_cafe_sketch"
+          ],
+          "effects": {
+            "energy": -12,
+            "stress": 9
+          },
+          "nextNodeId": "c5_n04_solved",
+          "failNodeId": "c5_n03_wrong_lead",
+          "insightProcNodeId": "c5_n99_insight",
+          "waitMinutes": 90,
+          "logText": "Харри и Эллен вышли на бывшего тренера Тора Бакке."
         }
       ]
     },

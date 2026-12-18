@@ -17,6 +17,7 @@ data class PoolMessageDef(
     val id: String,
     val threadId: String,
     val senderId: String,
+    val category: SmsCategory = SmsCategory.ROUTINE,
     val priority: Int = 50,
     val repeatable: Boolean = true,
     val cooldownHours: Int = 24,

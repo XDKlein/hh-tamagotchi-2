@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contentType": "daily_events",
-  "packId": "core_daily_v3",
+  "packId": "core_daily_v4",
   "config": {
     "bingeRecoveryStepsRequired": 2,
     "rehabDurationHours": 14,
@@ -13,7 +13,7 @@
       "title": "Нормально поесть",
       "category": "BASIC",
       "cooldownType": "HOURS",
-      "cooldownHours": 4,
+      "cooldownHours": 3,
       "allowedSchedules": [
         {
           "days": [
@@ -409,7 +409,7 @@
           "id": "ch_cook_hot",
           "text": "Разогреть нормальный обед и выпить воды вместо кофе",
           "effects": {
-            "satiety": 35,
+            "satiety": 72,
             "health": 6,
             "stress": -5
           },
@@ -424,7 +424,7 @@
           "id": "ch_grab_sandwich",
           "text": "Перехватить бутерброд на бегу и залить кофе",
           "effects": {
-            "satiety": 18,
+            "satiety": 40,
             "energy": 6,
             "stress": 4,
             "health": -2
@@ -454,7 +454,7 @@
           "id": "ch_diner_meal",
           "text": "Взять горячий лосось с картофелем и минералку",
           "effects": {
-            "satiety": 38,
+            "satiety": 76,
             "health": 7,
             "stress": -6
           },
@@ -469,7 +469,7 @@
           "id": "ch_diner_coffee",
           "text": "Только сосиску и двойной эспрессо",
           "effects": {
-            "satiety": 16,
+            "satiety": 38,
             "energy": 8,
             "stress": 5,
             "health": -2
@@ -499,7 +499,7 @@
           "id": "ch_canteen_full",
           "text": "Съесть полную порцию спокойно, не заглядывая в папку",
           "effects": {
-            "satiety": 32,
+            "satiety": 68,
             "health": 5,
             "stress": -4
           },
@@ -750,6 +750,20 @@
             "text": "Уже неплохо. Береги себя."
           },
           "logText": "Харри коротко созвонился с Иваной."
+        },
+        {
+          "id": "ch_call_snap",
+          "text": "Раздражённо бросить, что сейчас не до пустых разговоров",
+          "effects": {
+            "ivana": -9,
+            "stress": 6
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "angry",
+            "text": "Тогда зачем вообще звонил, Харри?"
+          },
+          "logText": "Харри сорвался на Ивану во время телефонного звонка."
         }
       ]
     },
@@ -778,6 +792,20 @@
             "text": "Профессиональная деформация. Ловлю тебя на слове."
           },
           "logText": "Короткий разговор с Иваной снял половину дневного напряжения."
+        },
+        {
+          "id": "ch_call_rain_cold",
+          "text": "Оборвать разговор — «Перезвоню, когда разберусь с делами»",
+          "effects": {
+            "ivana": -7,
+            "stress": 4
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "sad",
+            "text": "Как всегда. Хорошо."
+          },
+          "logText": "Харри холодно оборвал звонок с Иваной."
         }
       ]
     },
@@ -858,6 +886,21 @@
             "text": "Иногда мне просто нужно, чтобы ты шёл рядом, Харри."
           },
           "logText": "Харри прошёлся с Иваной по набережной Осло."
+        },
+        {
+          "id": "ch_walk_phone",
+          "text": "Всю дорогу проверять рабочие SMS и отвечать невпопад",
+          "effects": {
+            "ivana": -10,
+            "stress": 5,
+            "energy": -6
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "angry",
+            "text": "Я могла бы с тем же успехом погулять одна, Харри."
+          },
+          "logText": "Харри провёл прогулку с Иваной уткнувшись в телефон — она ушла злой."
         }
       ]
     },
@@ -987,6 +1030,20 @@
             "text": "Видел тот бросок в девятку? В следующий раз ещё лучше сделаю!"
           },
           "logText": "Харри сходил на тренировку Филиппа на «Йордал Амфи»."
+        },
+        {
+          "id": "ch_practice_leave",
+          "text": "Уйти через десять минут — сослаться на срочный звонок",
+          "effects": {
+            "philip": -9,
+            "stress": 4
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "sad",
+            "text": "Даже не досмотрел... ладно."
+          },
+          "logText": "Харри ушёл с тренировки Филиппа почти сразу после начала."
         }
       ]
     },
@@ -1024,6 +1081,22 @@
             "text": "Спасибо, что ты сегодня здесь, а не в «Шрёдере»."
           },
           "logText": "Харри спокойно поужинал с Иваной и Филиппом."
+        },
+        {
+          "id": "ch_dinner_cold",
+          "text": "Поесть молча, огрызнуться на вопрос Филиппа и уйти рано",
+          "effects": {
+            "satiety": 45,
+            "ivana": -10,
+            "philip": -10,
+            "stress": 8
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "angry",
+            "text": "Если ты пришёл сюда с таким лицом — лучше бы остался дома."
+          },
+          "logText": "Ужин у Иваны и Филиппа закончился тяжёлым молчанием и обидой."
         }
       ]
     },
@@ -1061,6 +1134,21 @@
             "text": "Вот так бы каждые выходные!"
           },
           "logText": "Харри провёл редкий спокойный день вместе с Иваной и Филиппом."
+        },
+        {
+          "id": "ch_joint_walk_snap",
+          "text": "Сорваться из-за шума и испортить прогулку обоим",
+          "effects": {
+            "ivana": -9,
+            "philip": -8,
+            "stress": 7
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "angry",
+            "text": "Мам, пойдём домой. С ним невозможно."
+          },
+          "logText": "Харри сорвал выходную прогулку с Иваной и Филиппом."
         }
       ]
     },
@@ -1136,6 +1224,20 @@
             "text": "Вот видишь, и без барной стойки живём."
           },
           "logText": "Харри провёл спокойный вечер с Эллен за кофе."
+        },
+        {
+          "id": "ch_ellen_snap",
+          "text": "Огрызнуться, что тебе не нужна нянька",
+          "effects": {
+            "ellen": -8,
+            "stress": 6
+          },
+          "followUpBeat": {
+            "speakerId": "ellen",
+            "emotion": "normal",
+            "text": "Отлично, Холе. Тогда сам разгребай отчёты Хагена."
+          },
+          "logText": "Харри поссорился с Эллен за кофе."
         }
       ]
     },
@@ -1533,6 +1635,751 @@
           },
           "rehabProgressDelta": 1,
           "logText": "Харри завершил курс восстановления и вышел из клиники (3/3)."
+        }
+      ]
+    }
+  ],
+  "outgoingSmsTemplates": [
+    {
+      "id": "out_ivana_checkin",
+      "targetThreadId": "ivana",
+      "label": "«Как прошла смена в барнехусе?»",
+      "outgoingText": "Как прошла смена в барнехусе? Я сегодня постараюсь не пропадать.",
+      "replyText": "Тяжёлый день, но рада, что ты написал сам. Заходи вечером, если не завалит делами.",
+      "effects": {
+        "ivana": 5,
+        "stress": -4
+      },
+      "logText": "Харри сам написал Иване и спросил, как прошёл её день."
+    },
+    {
+      "id": "out_ivana_late",
+      "targetThreadId": "ivana",
+      "label": "«Я задержусь в отделе, не жди с ужином»",
+      "outgoingText": "Предупреждаю заранее: сегодня задержусь в отделе. Не жди меня с ужином.",
+      "replyText": "Спасибо, что хотя бы предупредил, а не исчез. Только поешь нормально.",
+      "effects": {
+        "ivana": 1,
+        "stress": -1
+      },
+      "logText": "Харри честно предупредил Ивану, что задержится на службе."
+    },
+    {
+      "id": "out_ivana_cold",
+      "targetThreadId": "ivana",
+      "label": "«Мне нужно побыть одному сегодня»",
+      "outgoingText": "Голова раскалывается. Мне нужно побыть одному сегодня, без разговоров.",
+      "replyText": "Поняла. Опять закрываешь дверь, Харри.",
+      "effects": {
+        "ivana": -6,
+        "stress": 4
+      },
+      "logText": "Харри отгородился от Иваны в переписке."
+    },
+    {
+      "id": "out_philip_hockey",
+      "targetThreadId": "philip",
+      "label": "«Как прошла тренировка на льду?»",
+      "outgoingText": "Как тренировка? Тренер снова гонял вас по кругу?",
+      "replyText": "Ещё как! Но я забил две шайбы с неудобной руки. Заедешь на неделе?",
+      "effects": {
+        "philip": 5,
+        "stress": -4
+      },
+      "logText": "Харри сам написал Филиппу про хоккей."
+    },
+    {
+      "id": "out_philip_school",
+      "targetThreadId": "philip",
+      "label": "«Уроки сделал? Маму не доводи»",
+      "outgoingText": "Уроки сделал или опять слушаешь музыку вместо истории?",
+      "replyText": "Сделал почти всё, не ворчи как Хаген.",
+      "effects": {
+        "philip": 3,
+        "stress": -2
+      },
+      "logText": "Харри перекинулся парой фраз с Филиппом."
+    },
+    {
+      "id": "out_philip_busy",
+      "targetThreadId": "philip",
+      "label": "«На этой неделе не смогу заехать»",
+      "outgoingText": "Слушай, у меня завал по делу. На этой неделе точно не вырвусь.",
+      "replyText": "Ясно. Как обычно.",
+      "effects": {
+        "philip": -6,
+        "stress": 3
+      },
+      "logText": "Харри отменил планы с Филиппом по SMS."
+    },
+    {
+      "id": "out_ellen_lab",
+      "targetThreadId": "ellen",
+      "label": "«Есть что-нибудь новое от экспертов?»",
+      "outgoingText": "Эллен, лаборатория ничего не прислала по нашему делу?",
+      "replyText": "Пока тихо, я их пинаю каждый час. Как только придёт бумага — сразу скину.",
+      "effects": {
+        "ellen": 3,
+        "stress": -1
+      },
+      "logText": "Харри уточнил у Эллен статус экспертизы."
+    },
+    {
+      "id": "out_ellen_night_recon",
+      "targetThreadId": "ellen",
+      "label": "«Проверю одну зацепку сам сегодня вечером» (→ ивент)",
+      "outgoingText": "Не жди меня в отделе, я сам съезжу проверить старые склады по наводке.",
+      "replyText": "Харри, чёрт возьми, не лезь туда без подкрепления! Если вляпаешься — я тебя предупреждала.",
+      "effects": {
+        "ellen": -2,
+        "stress": 4
+      },
+      "triggersEventId": "ev_night_warehouse_recon",
+      "eventDelayMinutes": 0,
+      "logText": "Харри сообщил Эллен, что пойдёт проверять склады в одиночку."
+    },
+    {
+      "id": "out_ellen_snark",
+      "targetThreadId": "ellen",
+      "label": "«Хватит отчитываться Хагену о каждом моём шаге»",
+      "outgoingText": "Перестань прикрывать меня за моей спиной, я сам разберусь с Хагеном.",
+      "replyText": "Отлично, Холе. В следующий раз прикрывай себя сам.",
+      "effects": {
+        "ellen": -7,
+        "stress": 5
+      },
+      "logText": "Харри резко высказался Эллен в SMS."
+    },
+    {
+      "id": "out_waaler_warn",
+      "targetThreadId": "waaler",
+      "label": "«Держись подальше от моего дела, Воллер»",
+      "outgoingText": "Ещё раз полезешь в мои папки — разговор будет не в кабинете Хагена.",
+      "replyText": "Нервы сдают, Холе? Береги давление — оно тебе ещё пригодится на дисциплинарной комиссии.",
+      "effects": {
+        "stress": 6,
+        "reputation": -3
+      },
+      "logText": "Харри пригрозил Тому Воллеру по SMS, но тот лишь усмехнулся."
+    },
+    {
+      "id": "out_waaler_cold",
+      "targetThreadId": "waaler",
+      "label": "«Занимайся своими протоколами»",
+      "outgoingText": "Занимайся своими бумагами, Воллер.",
+      "replyText": "О, я всегда занимаюсь своим делом. В отличие от некоторых.",
+      "effects": {
+        "stress": 3
+      },
+      "logText": "Харри коротко ответил Тому Воллеру."
+    }
+  ],
+  "specialEvents": [
+    {
+      "id": "ev_night_warehouse_recon",
+      "title": "Вылазка на старые склады",
+      "kind": "FOLLOWUP",
+      "priority": 95,
+      "cooldownHours": 12,
+      "manualTriggerOnly": true,
+      "background": "bg_crime_alley",
+      "backgroundNight": "bg_crime_alley",
+      "beats": [
+        {
+          "speakerId": "harry",
+          "emotion": "normal",
+          "text": "Эллен предупреждала не соваться сюда одному. Ржавые ворота складов у Акерсельвы приоткрыты, внутри пахнет сырой известью и мокрым железом."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "smoking",
+          "text": "В глубине ангара мигнул фонарик. Можно рискнуть и заглянуть поближе или тихо осмотреть только наружные следы."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_wr_push",
+          "text": "Проскользнуть внутрь склада (проверка: Бодрость ≥ 45)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 45,
+            "hidden": false,
+            "allowInsightProc": false
+          },
+          "effects": {
+            "energy": -10,
+            "stress": -6,
+            "reputation": 4
+          },
+          "failEffects": {
+            "health": -14,
+            "energy": -14,
+            "stress": 14
+          },
+          "grantsCaseBonus": true,
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "В темноте на полу валяется разорванная квитанция с отметкой времени. Ты успел уйти до обхода охраны — это даст +10 к следующей проверке в деле."
+          },
+          "failFollowUpBeat": {
+            "speakerId": "harry",
+            "emotion": "angry",
+            "text": "Нога поехала по мокрому бетону, плечом влетел в арматуру, а сторожевая собака подняла лай. Еле унёс ноги — Эллен была права."
+          },
+          "logText": "Ночная вылазка на склады удалась: Харри добыл полезную заметку по делу (+10 к проверке).",
+          "failLogText": "Ночная вылазка на склады провалилась: Харри ушибся и еле ушёл от охраны."
+        },
+        {
+          "id": "ev_wr_safe",
+          "text": "Не рисковать, сфотографировать следы у ворот и вернуться",
+          "effects": {
+            "energy": -5,
+            "stress": 2,
+            "ellen": 2
+          },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "normal",
+            "text": "Сделал пару снимков протектора у ворот и ушёл. Здоровье дороже геройства."
+          },
+          "logText": "Харри ограничился осмотром территории у ворот складов и вернулся без потерь."
+        }
+      ]
+    },
+    {
+      "id": "ev_philip_school_fight",
+      "title": "Драка в школе Филиппа",
+      "kind": "PROBLEM",
+      "priority": 85,
+      "cooldownHours": 48,
+      "manualTriggerOnly": false,
+      "background": "bg_oslo_street",
+      "backgroundNight": null,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxPhilipRelation": 52,
+        "chance": 0.45
+      },
+      "beats": [
+        {
+          "speakerId": "philip",
+          "emotion": "angry",
+          "text": "У Филиппа разбита губа и порван рукав куртки. Он сидит на лавке у школы, пряча костяшки пальцев."
+        },
+        {
+          "speakerId": "philip",
+          "emotion": "sad",
+          "text": "«Одноклассник сказал, что ты снова бухаешь и скоро вылетишь из полиции. Я ему врезал. Всё равно тебе плевать, правда?»"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_ph_listen",
+          "text": "Присесть рядом, вытереть ему кровь и честно поговорить без нотаций",
+          "effects": {
+            "philip": 9,
+            "ivana": 4,
+            "stress": -5,
+            "energy": -8
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "normal",
+            "text": "«Просто... не пропадай, Харри. Мне надоело защищать тебя перед всеми»."
+          },
+          "logText": "Харри поддержал Филиппа после школьной драки и сгладил напряжение."
+        },
+        {
+          "id": "ev_ph_scold",
+          "text": "Отчитать его за драку и сказать, что ему не следовало лезть",
+          "effects": {
+            "philip": -11,
+            "stress": 8
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "angry",
+            "text": "«Понял. В следующий раз просто соглашусь с ним»."
+          },
+          "logText": "Харри жёстко отчитал Филиппа после драки — мальчик замкнулся."
+        },
+        {
+          "id": "ev_ph_walk",
+          "text": "Буркнуть «Разберётся мать» и уехать в участок",
+          "effects": {
+            "philip": -15,
+            "ivana": -10,
+            "stress": 10
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "sad",
+            "text": "Филипп даже не обернулся тебе вслед."
+          },
+          "logText": "Харри бросил Филиппа одного после драки в школе."
+        }
+      ]
+    },
+    {
+      "id": "ev_philip_skipped_training",
+      "title": "Филипп прогулял хоккей",
+      "kind": "PROBLEM",
+      "priority": 88,
+      "cooldownHours": 60,
+      "manualTriggerOnly": false,
+      "background": "bg_hockey_arena",
+      "backgroundNight": null,
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxPhilipRelation": 42,
+        "chance": 0.55
+      },
+      "beats": [
+        {
+          "speakerId": "philip",
+          "emotion": "sad",
+          "text": "Ты находишь Филиппа под дождём за «Йордал Амфи» — он бросил баул на мокрый асфальт и не пошёл на лёд."
+        },
+        {
+          "speakerId": "philip",
+          "emotion": "angry",
+          "text": "«Какой смысл стараться, если ты всё равно не приходишь, когда обещаешь? Оставь меня в покое!»"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_ph_apologize",
+          "text": "Поднять баул, признать, что подвёл его, и отвести за горячим чаем",
+          "effects": {
+            "philip": 10,
+            "stress": -6,
+            "energy": -8,
+            "health": -2
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "normal",
+            "text": "«Ладно... только без новых обещаний, которые ты не выполнишь»."
+          },
+          "logText": "Харри нашёл Филиппа после прогула тренировки и искренне извинился."
+        },
+        {
+          "id": "ev_ph_cold",
+          "text": "Сказать, что в двенадцать лет пора перестать капризничать",
+          "effects": {
+            "philip": -13,
+            "ivana": -6,
+            "stress": 9
+          },
+          "followUpBeat": {
+            "speakerId": "philip",
+            "emotion": "angry",
+            "text": "Филипп схватил сумку и ушёл в сторону трамвая, не оглядываясь."
+          },
+          "logText": "Харри резко оборвал Филиппа у арены — отношения сильно просели."
+        }
+      ]
+    },
+    {
+      "id": "ev_ivana_barnehus_burnout",
+      "title": "Тяжёлый вечер после барнехуса",
+      "kind": "PROBLEM",
+      "priority": 80,
+      "cooldownHours": 54,
+      "manualTriggerOnly": false,
+      "background": "bg_ivana_home",
+      "backgroundNight": "bg_ivana_home_night",
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxIvanaRelation": 58,
+        "chance": 0.4
+      },
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "Ивана сидит на кухне в пальто, глядя в пустую кружку. Сегодня в барнехусе был тяжёлый допрос семилетнего ребёнка."
+        },
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "«Мне просто нужно, чтобы ты побыл рядом, Харри. Не как детектив, а как живой человек»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_iv_hold",
+          "text": "Выключить телефон, заварить чай и просто молча обнять её",
+          "effects": {
+            "ivana": 10,
+            "stress": -8,
+            "energy": -8
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "normal",
+            "text": "«Спасибо. Иногда я забываю, что ты умеешь быть рядом»."
+          },
+          "logText": "Харри поддержал Ивану после тяжёлой смены в барнехусе."
+        },
+        {
+          "id": "ev_iv_worktalk",
+          "text": "Перевести разговор на своё дело и сказать, что тебе тоже тяжело",
+          "effects": {
+            "ivana": -10,
+            "stress": 7
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "angry",
+            "text": "«Да, конечно. В этой комнате всегда существует только твоя боль, Харри»."
+          },
+          "logText": "Харри не услышал Ивану в тяжёлый вечер — она отдалилась."
+        },
+        {
+          "id": "ev_iv_leave",
+          "text": "Сказать, что устал, и уехать к себе на Софиес гате",
+          "effects": {
+            "ivana": -14,
+            "stress": 9
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "sad",
+            "text": "Щёлкнул замок. В квартире Иваны осталась давящая тишина."
+          },
+          "logText": "Харри оставил Ивану одну после тяжёлого дня на работе."
+        }
+      ]
+    },
+    {
+      "id": "ev_ivana_packing_bag",
+      "title": "Собранная сумка на Софиес гате",
+      "kind": "PROBLEM",
+      "priority": 92,
+      "cooldownHours": 72,
+      "manualTriggerOnly": false,
+      "background": "bg_apt_evening",
+      "backgroundNight": "bg_apt_evening",
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "maxIvanaRelation": 38,
+        "chance": 0.65
+      },
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "angry",
+          "text": "На стуле в твоей прихожей стоит пакет с её вещами — запасной свитер, книга, щётка. Ивана кладёт ключи на край стола."
+        },
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "«Я устала ждать, пока ты снова разобьёшься. Дай мне хоть одну причину не уходить прямо сейчас»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_iv_stay",
+          "text": "Честно признать свои ошибки без оправданий и попросить остаться",
+          "effects": {
+            "ivana": 11,
+            "stress": 4,
+            "energy": -6
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "sad",
+            "text": "«Ключи я пока заберу обратно. Но это последний шанс, Харри»."
+          },
+          "logText": "Харри удержал Ивану от разрыва, честно признав вину."
+        },
+        {
+          "id": "ev_iv_pride",
+          "text": "Холодно кивнуть: «Если хочешь уйти — дверь открыта»",
+          "effects": {
+            "ivana": -16,
+            "stress": 16
+          },
+          "followUpBeat": {
+            "speakerId": "ivana",
+            "emotion": "angry",
+            "text": "Ивана молча забрала пакет и вышла. На столе остались только ключи."
+          },
+          "logText": "Тяжёлый конфликт на Софиес гате: Ивана забрала свои вещи."
+        }
+      ]
+    },
+    {
+      "id": "ev_waaler_corridor_clash",
+      "title": "Стычка в коридоре управления",
+      "kind": "RIVAL",
+      "priority": 78,
+      "cooldownHours": 36,
+      "manualTriggerOnly": false,
+      "background": "bg_office_day",
+      "backgroundNight": "bg_office_night",
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "chance": 0.32
+      },
+      "beats": [
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "Том Воллер перегораживает проход у кофейного автомата. Идеально выглаженный костюм, спокойная ухмылка."
+        },
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "«От тебя за метр тянет сигаретами и бессонницей, Холе. Хаген уже намекал, что мне придётся подчищать твоё дело, когда ты снова сорвёшься»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_wa_swallow",
+          "text": "Сцепить зубы и пройти мимо, не давая ему повода для рапорта",
+          "effects": {
+            "stress": 10,
+            "reputation": -4,
+            "energy": -4
+          },
+          "followUpBeat": {
+            "speakerId": "waaler",
+            "emotion": "normal",
+            "text": "«Вот и правильно. Знай своё место, старина»."
+          },
+          "logText": "Том Воллер публично поддел Харри в коридоре управления."
+        },
+        {
+          "id": "ev_wa_shove",
+          "text": "Вжать его в стену на глазах у дежурных",
+          "effects": {
+            "stress": 16,
+            "reputation": -11,
+            "ellen": 2
+          },
+          "followUpBeat": {
+            "speakerId": "waaler",
+            "emotion": "normal",
+            "text": "Воллер поправил воротник с довольной улыбкой: «Отлично. Свидетелей достаточно»."
+          },
+          "logText": "Харри не сдержался и толкнул Тома Воллера в коридоре — Хаген в ярости."
+        }
+      ]
+    },
+    {
+      "id": "ev_waaler_hagen_report",
+      "title": "Докладная Воллера начальству",
+      "kind": "RIVAL",
+      "priority": 76,
+      "cooldownHours": 48,
+      "manualTriggerOnly": false,
+      "background": "bg_office_day",
+      "backgroundNight": "bg_office_night",
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "chance": 0.28
+      },
+      "beats": [
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "На твоём столе лежит копия служебной записки с подписью Тома Воллера: «Нарушение регламента и затягивание сроков инспектором Холе»."
+        },
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "«Ничего личного, Харри. Просто забота о статистике убойного отдела. Объяснительную сдашь до вечера»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_wa_paperwork",
+          "text": "Потратить два часа на нудные объяснительные, чтобы прикрыть тылы",
+          "effects": {
+            "energy": -14,
+            "stress": 12,
+            "reputation": -3
+          },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "angry",
+            "text": "Два часа жизни ушли в бумажную войну с Воллером."
+          },
+          "logText": "Том Воллер подставил Харри докладной — пришлось тратить силы на отписки."
+        },
+        {
+          "id": "ev_wa_tear",
+          "text": "Скомкать бумагу и выбросить прямо в его корзинку",
+          "effects": {
+            "stress": 14,
+            "reputation": -10
+          },
+          "followUpBeat": {
+            "speakerId": "waaler",
+            "emotion": "normal",
+            "text": "«Оригинал уже у Хагена, Харри. Удачи»."
+          },
+          "logText": "Харри проигнорировал докладную Воллера и получил выговор от начальства."
+        }
+      ]
+    },
+    {
+      "id": "ev_waaler_evidence_sabotage",
+      "title": "Приторможенная экспертиза",
+      "kind": "RIVAL",
+      "priority": 74,
+      "cooldownHours": 60,
+      "manualTriggerOnly": false,
+      "background": "bg_office_night",
+      "backgroundNight": "bg_office_night",
+      "triggers": {
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK",
+              "EVENING"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "requiresActiveCase": true,
+        "chance": 0.25
+      },
+      "beats": [
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "Твой срочный запрос в Крипос внезапно оказался в самом конце очереди. У двери лаборатории спокойно стоит Воллер."
+        },
+        {
+          "speakerId": "waaler",
+          "emotion": "normal",
+          "text": "«Приоритеты поменялись, Холе. У моего отдела тоже есть трупы — подождёшь»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ev_wa_ellen_help",
+          "text": "Попросить Эллен протащить запрос через её знакомых",
+          "effects": {
+            "ellen": -4,
+            "stress": 9,
+            "energy": -6
+          },
+          "followUpBeat": {
+            "speakerId": "ellen",
+            "emotion": "normal",
+            "text": "«Когда-нибудь я сама спущу Воллера с лестницы. Запрос вернула в очередь»."
+          },
+          "logText": "Воллер затормозил экспертизу Харри; Эллен пришлось тратить свои связи."
+        },
+        {
+          "id": "ev_wa_argue",
+          "text": "Устроить скандал прямо в коридоре Крипос",
+          "effects": {
+            "stress": 15,
+            "reputation": -8,
+            "energy": -8
+          },
+          "followUpBeat": {
+            "speakerId": "harry",
+            "emotion": "angry",
+            "text": "Только нажил лишних врагов, а Воллер ушёл с победной улыбкой."
+          },
+          "logText": "Скандал с Томом Воллером в Крипос ударил по репутации и нервам Харри."
         }
       ]
     }

@@ -36,7 +36,27 @@ class SimulationSyncWorker(
             return Result.success()
         }
 
-        // 2. New rehab checkpoint ready
+        // 2. New special event (Waaler rival / Philip / Ivana problem / follow-up)
+        if (!newState.pendingSpecialEventId.isNullOrBlank() &&
+            newState.pendingSpecialEventId != prevState.pendingSpecialEventId
+        ) {
+            val ev = container.gameRepository.getPendingSpecialEvent(newState)
+            val title = when (ev?.kind?.uppercase()) {
+                "RIVAL" -> "Том Воллер"
+                "PROBLEM" -> "Срочный разговор"
+                else -> "Событие в Осло"
+            }
+            container.notificationHelper.postSilentVibrateNotification(
+                state = newState,
+                notificationId = NoirNotificationHelper.NOTIF_ID_ALERT,
+                title = title,
+                body = ev?.title ?: "Произошло важное событие.",
+                deepLinkUri = "sofiesgate://special_event"
+            )
+            return Result.success()
+        }
+
+        // 3. New rehab checkpoint ready
         if (!newState.pendingRehabCheckpointId.isNullOrBlank() &&
             newState.pendingRehabCheckpointId != prevState.pendingRehabCheckpointId
         ) {
@@ -50,7 +70,7 @@ class SimulationSyncWorker(
             return Result.success()
         }
 
-        // 3. New unread SMS (pool or case)
+        // 4. New unread SMS (pool, Waaler, or case)
         if (newState.unreadSmsCount() > prevState.unreadSmsCount()) {
             val unreadThread = newState.smsThreads.firstOrNull { thread ->
                 thread.messages.any { it.isFromContact && !it.isRead }
@@ -68,8 +88,23 @@ class SimulationSyncWorker(
             }
         }
 
-        // 4. Case next step unlocked after wait timer
+        // 5. Overtime prompt when workday ends with unfinished case timer
         val activeCase = newState.activeCase
+        if (activeCase != null &&
+            activeCase.overtimePromptPending &&
+            prevState.activeCase?.overtimePromptPending != true
+        ) {
+            container.notificationHelper.postSilentVibrateNotification(
+                state = newState,
+                notificationId = NoirNotificationHelper.NOTIF_ID_ALERT,
+                title = "Конец смены (18:00)",
+                body = "Таймер дела не завершён — остаться сверхурочно или уйти домой?",
+                deepLinkUri = "sofiesgate://case"
+            )
+            return Result.success()
+        }
+
+        // 6. Case next step unlocked after wait timer
         if (activeCase != null &&
             activeCase.pendingNodeEntry &&
             newState.alcoholStage != AlcoholStage.BINGE &&
@@ -90,7 +125,7 @@ class SimulationSyncWorker(
             return Result.success()
         }
 
-        // 5. General critical alert
+        // 7. General critical alert
         val alert = newState.pendingAlertText
         if (!alert.isNullOrBlank() && alert != prevState.pendingAlertText) {
             container.notificationHelper.postSilentVibrateNotification(

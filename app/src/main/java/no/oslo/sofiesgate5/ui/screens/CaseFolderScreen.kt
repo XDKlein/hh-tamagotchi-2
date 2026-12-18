@@ -47,6 +47,8 @@ fun CaseFolderScreen(
     snapshot: MainUiSnapshot,
     onContinueCase: () -> Unit,
     onStartNextCase: () -> Unit,
+    onApproveOvertime: () -> Unit,
+    onDeclineOvertime: () -> Unit,
     onImportCaseJson: (Uri) -> Unit,
     formatTime: (Long) -> String
 ) {
@@ -132,7 +134,7 @@ fun CaseFolderScreen(
                     }
                     if (active.insomniaBonusReady) {
                         Text(
-                            text = "Ночная заметка готова: +10 к следующей проверке.",
+                            text = "Заметка / разведка готова: +10 к следующей проверке.",
                             style = MaterialTheme.typography.labelSmall,
                             color = NoirSage
                         )
@@ -152,21 +154,55 @@ fun CaseFolderScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(Color(0xFF171D26))
-                                    .border(1.dp, NoirSteel, RoundedCornerShape(8.dp))
+                                    .border(
+                                        1.dp,
+                                        if (snapshot.caseTimerFrozen) NoirAmber else NoirSteel,
+                                        RoundedCornerShape(8.dp)
+                                    )
                                     .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NoirAmber
-                                )
+                                val header = if (snapshot.caseTimerFrozen) {
+                                    "ТАЙМЕР ЗАМОРОЖЕН (${GameViewModel.formatMinutes(waitMin)})"
+                                } else {
+                                    "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                }
+                                Text(header, style = MaterialTheme.typography.labelSmall, color = NoirAmber)
                                 if (snapshot.caseWaitingReason.isNotBlank()) {
                                     Text(
                                         text = snapshot.caseWaitingReason,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = NoirTextSecondary
                                     )
+                                }
+                                if (snapshot.caseTimerFrozen) {
+                                    Text(
+                                        text = "Рабочий день окончен. Таймер продолжит идти в 09:00 следующего рабочего дня, либо останься сверхурочно (Бодрость -10, Стресс +12, Ивана -6).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NoirTextPrimary
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Button(
+                                            onClick = onApproveOvertime,
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text("Остаться сверхурочно", style = MaterialTheme.typography.labelSmall, color = NoirGraphite)
+                                        }
+                                        if (snapshot.caseOvertimePromptPending) {
+                                            OutlinedButton(
+                                                onClick = onDeclineOvertime,
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Text("Ждать 09:00", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             OutlinedButton(
@@ -176,7 +212,7 @@ fun CaseFolderScreen(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
-                                    text = "Ожидание этапа (${GameViewModel.formatMinutes(waitMin)})",
+                                    text = if (snapshot.caseTimerFrozen) "На паузе до 09:00 (${GameViewModel.formatMinutes(waitMin)})" else "Ожидание этапа (${GameViewModel.formatMinutes(waitMin)})",
                                     color = NoirTextMuted
                                 )
                             }

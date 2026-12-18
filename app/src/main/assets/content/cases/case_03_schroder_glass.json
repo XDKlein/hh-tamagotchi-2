@@ -84,7 +84,7 @@
       "importance": "NORMAL",
       "text": "Эллен сказала, что твоё новое дело — прямо в «Шрёдере». Пожалуйста, не оставайся там после осмотра.",
       "unlockClueIds": [],
-      "ignoreTimeoutMinutes": 200,
+      "ignoreTimeoutMinutes": 70,
       "ignorePenalty": {
         "effects": {
           "ivana": -7,
@@ -236,7 +236,13 @@
           },
           "nextNodeId": "c3_n04_solved",
           "logText": "Харри и Эллен вышли на гараж Ларса Крога в Грёнланде.",
-          "waitMinutes": 90
+          "waitMinutes": 90,
+          "bonusClueIds": [
+            "c3_clue_receipt"
+          ],
+          "requiredClueIds": [
+            "c3_clue_receipt"
+          ]
         }
       ]
     },

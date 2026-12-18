@@ -5,6 +5,16 @@ import no.oslo.sofiesgate5.core.time.DayType
 import no.oslo.sofiesgate5.core.time.TimeWindow
 
 @Serializable
+enum class SmsCategory {
+    ROUTINE,
+    INVITATION,
+    WORK,
+    CONFLICT,
+    RIVAL,
+    CASE
+}
+
+@Serializable
 data class StatEffects(
     val satiety: Int = 0,
     val energy: Int = 0,
@@ -54,10 +64,27 @@ data class IgnorePenalty(
 )
 
 @Serializable
+data class InvitationSpec(
+    val id: String,
+    val title: String,
+    val contactId: String,
+    val threadId: String,
+    val requiredActionIds: List<String> = emptyList(),
+    val deadlineHours: Int = 6,
+    val fulfillBonus: StatEffects = StatEffects(),
+    val noShowEffects: StatEffects = StatEffects(),
+    val noShowSmsText: String = "",
+    val noShowLogText: String = ""
+)
+
+@Serializable
 data class SmsReplyOption(
     val id: String,
     val text: String,
     val followUpText: String = "",
     val effects: StatEffects = StatEffects(),
-    val logText: String = ""
+    val logText: String = "",
+    val triggersEventId: String? = null,
+    val eventDelayMinutes: Int = 0,
+    val createsInvitation: InvitationSpec? = null
 )

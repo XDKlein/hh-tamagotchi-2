@@ -80,7 +80,7 @@
       "senderName": "Эллен",
       "silhouette": "npc_female",
       "triggerNodeId": "n_02_alley_inspect",
-      "delayMinutes": 15,
+      "delayMinutes": 5,
       "importance": "NORMAL",
       "text": "Харри, эксперты прогнали пыль с ботинок жертвы. Это известковая крошка со старых складов у Акерсельвы.",
       "unlockClueIds": [
@@ -90,12 +90,14 @@
         {
           "id": "r_thanks",
           "text": "Понял, проверю склады после смены.",
-          "followUpText": "Только не лезь туда один ночью. Серьёзно.",
+          "followUpText": "Только не лезь туда один ночью. Серьёзно. (Событие вылазки появилось на главном экране!)",
           "effects": {
             "ellen": 4,
             "stress": -2
           },
-          "logText": "Харри получил от Эллен данные экспертизы по известковой пыли."
+          "logText": "Харри получил от Эллен данные экспертизы по известковой пыли.",
+          "triggersEventId": "ev_night_warehouse_recon",
+          "eventDelayMinutes": 0
         },
         {
           "id": "r_dry",
@@ -117,7 +119,7 @@
       "importance": "NORMAL",
       "text": "Видела новости про вокзал Осло-С. Это твоё дело? Только не пропадай до полуночи.",
       "unlockClueIds": [],
-      "ignoreTimeoutMinutes": 240,
+      "ignoreTimeoutMinutes": 75,
       "ignorePenalty": {
         "effects": {
           "ivana": -6,
@@ -259,15 +261,45 @@
       ],
       "choices": [
         {
+          "id": "ch_arrest_with_lime",
+          "text": "Предъявить экспертизу известковой крошки и накрыть склады чисто",
+          "requiredClueIds": [
+            "clue_lime_dust"
+          ],
+          "bonusClueIds": [
+            "clue_lime_dust"
+          ],
+          "effects": {
+            "energy": -10,
+            "stress": 4,
+            "reputation": 5
+          },
+          "nextNodeId": "n_04_final_confrontation",
+          "waitMinutes": 90,
+          "logText": "Экспертиза Эллен по известковой крошке позволила взять подозреваемого чисто."
+        },
+        {
           "id": "ch_arrest_warehouse",
-          "text": "Перекрыть выход со складов Акерсельвы",
+          "text": "Перекрыть выход со складов вслепую (Бодрость ≥ 55)",
+          "check": {
+            "stat": "energy",
+            "operator": "GTE",
+            "threshold": 55,
+            "hidden": false,
+            "allowInsightProc": true
+          },
+          "bonusClueIds": [
+            "clue_lime_dust"
+          ],
           "effects": {
             "energy": -14,
             "stress": 10
           },
           "nextNodeId": "n_04_final_confrontation",
-          "logText": "Харри и Эллен вышли на подрядчика со складов у Акерсельвы.",
-          "waitMinutes": 90
+          "failNodeId": "n_03_wrong_arrest",
+          "insightProcNodeId": "n_99_insight_breakthrough",
+          "waitMinutes": 90,
+          "logText": "Харри и Эллен вышли на склады у Акерсельвы."
         }
       ]
     },

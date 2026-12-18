@@ -26,6 +26,7 @@ fun DebugPanelDialog(
     onResetCooldowns: () -> Unit,
     onForceStage: (AlcoholStage) -> Unit,
     onSendTestSms: () -> Unit,
+    onTriggerSpecialEvent: (String) -> Unit,
     onResetStats: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -52,7 +53,7 @@ fun DebugPanelDialog(
                     }
                 }
                 OutlinedButton(onClick = onResetCooldowns, modifier = Modifier.fillMaxWidth()) {
-                    Text("Сбросить кулдауны", color = NoirTextPrimary)
+                    Text("Сбросить кулдауны и таймеры", color = NoirTextPrimary)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -70,6 +71,23 @@ fun DebugPanelDialog(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Рехаб", color = NoirAmber)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onTriggerSpecialEvent("RIVAL") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Ивент Воллера", color = NoirCrimson, style = MaterialTheme.typography.labelSmall)
+                    }
+                    OutlinedButton(
+                        onClick = { onTriggerSpecialEvent("PROBLEM") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Проблема", color = NoirAmber, style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 OutlinedButton(onClick = onSendTestSms, modifier = Modifier.fillMaxWidth()) {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.core.time.ClockProvider
 import no.oslo.sofiesgate5.core.time.russianLabel
@@ -26,11 +27,15 @@ import no.oslo.sofiesgate5.data.model.DialogueBeat
 import no.oslo.sofiesgate5.data.model.GameState
 import no.oslo.sofiesgate5.data.model.MicrosceneChoiceDef
 import no.oslo.sofiesgate5.data.model.MicrosceneDef
+import no.oslo.sofiesgate5.data.model.OutgoingSmsTemplateDef
 import no.oslo.sofiesgate5.data.model.RehabCheckpointDef
 import no.oslo.sofiesgate5.data.model.RehabChoiceDef
 import no.oslo.sofiesgate5.data.model.SmsReplyOption
+import no.oslo.sofiesgate5.data.model.SpecialEventChoiceDef
+import no.oslo.sofiesgate5.data.model.SpecialEventDef
 import no.oslo.sofiesgate5.data.repository.ContentRepository
 import no.oslo.sofiesgate5.data.repository.GameRepository
+import no.oslo.sofiesgate5.data.storage.CustomAssetKind
 import no.oslo.sofiesgate5.data.storage.CustomContentCounts
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.data.storage.CustomContentManager
@@ -60,6 +65,7 @@ sealed class ActiveSceneUi {
         val banner: String? = null,
         val caseJustClosed: Boolean = false,
         val pendingWaitMinutes: Int = 0,
+        val timerFrozen: Boolean = false,
         val pendingNextStageTitle: String = "",
         val pendingWaitingReason: String = "",
         val statSummary: String? = null
@@ -78,6 +84,14 @@ sealed class ActiveSceneUi {
         val resolvedOutcome: String? = null,
         val statSummary: String? = null
     ) : ActiveSceneUi()
+
+    data class SpecialEventScene(
+        val event: SpecialEventDef,
+        val beatIndex: Int = 0,
+        val resolvedBeat: DialogueBeat? = null,
+        val statSummary: String? = null,
+        val checkBanner: String? = null
+    ) : ActiveSceneUi()
 }
 
 data class HomeActionUi(
@@ -93,13 +107,18 @@ data class MainUiSnapshot(
     val homeActions: List<HomeActionUi>,
     val activeCaseDef: CaseDefinition?,
     val caseNextStepWaitMinutes: Long,
+    val caseTimerFrozen: Boolean,
+    val caseOvertimePromptPending: Boolean,
     val caseWaitingReason: String,
     val isCaseStepReadyToOpen: Boolean,
     val nextAvailableCaseTitle: String?,
     val totalCasesAvailable: Int,
     val customCounts: CustomContentCounts,
+    val assetVersion: Int,
     val bingeStatus: BingeStatusInfo?,
     val rehabStatus: RehabStatusInfo?,
+    val pendingSpecialEvent: SpecialEventDef?,
+    val outgoingSmsTemplates: List<OutgoingSmsTemplateDef>,
     val activeScene: ActiveSceneUi? = null,
     val openSmsThreadId: String? = null,
     val statusToast: String? = null
@@ -109,6 +128,7 @@ class GameViewModel(
     private val gameRepository: GameRepository,
     private val contentRepository: ContentRepository,
     private val customContentManager: CustomContentManager,
+    private val assetResolver: AssetResolver,
     private val visualStateResolver: HarryVisualStateResolver,
     val clock: ClockProvider
 ) : ViewModel() {
@@ -119,6 +139,7 @@ class GameViewModel(
     private val _activeScene = MutableStateFlow<ActiveSceneUi?>(null)
     private val _openSmsThreadId = MutableStateFlow<String?>(null)
     private val _statusToast = MutableStateFlow<String?>(null)
+    private val _assetVersion = MutableStateFlow(0)
 
     private val _uiState = MutableStateFlow(buildSnapshot(gameRepository.state.value))
     val uiState: StateFlow<MainUiSnapshot> = _uiState.asStateFlow()
@@ -155,6 +176,8 @@ class GameViewModel(
         }
         val activeCaseDef = state.activeCase?.let { contentRepository.findCaseById(it.caseId) }
         val caseWaitMinutes = gameRepository.remainingCaseWaitMinutes(state)
+        val caseTimerFrozen = state.activeCase?.timerFrozen == true && caseWaitMinutes > 0L
+        val caseOvertimePrompt = state.activeCase?.overtimePromptPending == true && caseWaitMinutes > 0L
         val caseWaitReason = state.activeCase?.waitingReason.orEmpty()
         val isCaseStepReady = state.activeCase?.pendingNodeEntry == true && caseWaitMinutes <= 0L
 
@@ -166,6 +189,7 @@ class GameViewModel(
         val rehabStatus = if (state.alcoholStage == AlcoholStage.REHAB) {
             gameRepository.getRehabStatus(state)
         } else null
+        val pendingSpecial = gameRepository.getPendingSpecialEvent(state)
 
         return MainUiSnapshot(
             gameState = state,
@@ -175,13 +199,18 @@ class GameViewModel(
             homeActions = actions,
             activeCaseDef = activeCaseDef,
             caseNextStepWaitMinutes = caseWaitMinutes,
+            caseTimerFrozen = caseTimerFrozen,
+            caseOvertimePromptPending = caseOvertimePrompt,
             caseWaitingReason = caseWaitReason,
             isCaseStepReadyToOpen = isCaseStepReady,
             nextAvailableCaseTitle = nextUnplayed?.title,
             totalCasesAvailable = bundle.cases.size,
             customCounts = customContentManager.getCounts(),
+            assetVersion = _assetVersion.value,
             bingeStatus = bingeStatus,
             rehabStatus = rehabStatus,
+            pendingSpecialEvent = pendingSpecial,
+            outgoingSmsTemplates = bundle.dailyEvents.outgoingSmsTemplates,
             activeScene = _activeScene.value,
             openSmsThreadId = _openSmsThreadId.value,
             statusToast = _statusToast.value
@@ -195,6 +224,30 @@ class GameViewModel(
 
     fun completeOnboarding() {
         gameRepository.completeOnboarding()
+        refreshSnapshot()
+    }
+
+    fun approveOvertime() {
+        gameRepository.approveOvertimeToday()
+        _statusToast.value = "Харри остался сверхурочно: Бодрость -10, Стресс +12, Ивана -6."
+        refreshSnapshot()
+    }
+
+    fun declineOvertime() {
+        gameRepository.declineOvertimeToday()
+        _statusToast.value = "Таймер дела заморожен до начала следующего рабочего дня (09:00)."
+        refreshSnapshot()
+    }
+
+    fun openPendingSpecialEvent() {
+        val synced = gameRepository.syncRealTime()
+        val ev = gameRepository.getPendingSpecialEvent(synced)
+        if (ev == null) {
+            _statusToast.value = "Активных срочных событий сейчас нет."
+            refreshSnapshot()
+            return
+        }
+        _activeScene.value = ActiveSceneUi.SpecialEventScene(event = ev, beatIndex = 0)
         refreshSnapshot()
     }
 
@@ -310,7 +363,8 @@ class GameViewModel(
 
         val entryResult = gameRepository.openOrEnterCurrentCaseNode()
         if (entryResult.nextNode == null && entryResult.waitMinutes > 0) {
-            _statusToast.value = "Следующий этап дела откроется через ${formatMinutes(entryResult.waitMinutes.toLong())}."
+            val suffix = if (entryResult.timerFrozen) " (заморожен до 09:00 или сверхурочной)" else ""
+            _statusToast.value = "До следующего этапа: ${formatMinutes(entryResult.waitMinutes.toLong())}$suffix."
             refreshSnapshot()
             return
         }
@@ -349,10 +403,34 @@ class GameViewModel(
         refreshSnapshot()
     }
 
+    fun saveCustomEventJsonText(rawJson: String): Boolean {
+        val report = customContentManager.importRawJsonText(rawJson, CustomContentKind.DAILY_EVENTS)
+        if (report.success) {
+            contentRepository.invalidateCache()
+            contentRepository.getBundle(forceReload = true)
+            gameRepository.syncRealTime()
+        }
+        _statusToast.value = report.message
+        refreshSnapshot()
+        return report.success
+    }
+
+    fun importCustomImageAsset(uri: Uri, assetKey: String, kind: CustomAssetKind) {
+        val report = customContentManager.importImageAsset(uri, assetKey, kind)
+        if (report.success) {
+            assetResolver.clearBitmapCache()
+            _assetVersion.value += 1
+        }
+        _statusToast.value = report.message
+        refreshSnapshot()
+    }
+
     fun clearCustomContent() {
         val count = customContentManager.clearAllCustomContent()
         contentRepository.invalidateCache()
         contentRepository.getBundle(forceReload = true)
+        assetResolver.clearBitmapCache()
+        _assetVersion.value += 1
         _statusToast.value = if (count > 0) "Удалено пользовательских файлов: $count." else "Пользовательских файлов нет."
         refreshSnapshot()
     }
@@ -426,6 +504,13 @@ class GameViewModel(
                     _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
                 }
             }
+            is ActiveSceneUi.SpecialEventScene -> {
+                if (current.resolvedBeat != null) {
+                    _activeScene.value = null
+                } else if (current.beatIndex + 1 < current.event.beats.size) {
+                    _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
+                }
+            }
         }
         refreshSnapshot()
     }
@@ -462,6 +547,7 @@ class GameViewModel(
             _activeScene.value = current.copy(
                 banner = result.outcomeBanner,
                 pendingWaitMinutes = result.waitMinutes,
+                timerFrozen = result.timerFrozen,
                 pendingNextStageTitle = result.nextStageTitle,
                 pendingWaitingReason = result.waitingReason,
                 statSummary = result.appliedEffectsSummary.ifBlank { null }
@@ -492,13 +578,32 @@ class GameViewModel(
         refreshSnapshot()
     }
 
+    fun chooseSpecialEventOption(choice: SpecialEventChoiceDef) {
+        val current = _activeScene.value as? ActiveSceneUi.SpecialEventScene ?: return
+        val outcome = gameRepository.applySpecialEventChoice(current.event, choice)
+        val banner = if (choice.check != null) {
+            if (outcome.checkPassed) "Проверка пройдена." else "Не повезло — ситуация пошла хуже."
+        } else null
+        if (outcome.followUpBeat != null) {
+            _activeScene.value = current.copy(
+                resolvedBeat = outcome.followUpBeat,
+                statSummary = outcome.statSummary.ifBlank { null },
+                checkBanner = banner
+            )
+        } else {
+            _activeScene.value = null
+            if (outcome.statSummary.isNotBlank()) _statusToast.value = outcome.statSummary
+        }
+        refreshSnapshot()
+    }
+
     fun closeScene() {
         _activeScene.value = null
         refreshSnapshot()
     }
 
     fun openSmsThread(threadId: String) {
-        gameRepository.markThreadRead(threadId)
+        gameRepository.ensureAndMarkThreadRead(threadId)
         _openSmsThreadId.value = threadId
         refreshSnapshot()
     }
@@ -508,10 +613,35 @@ class GameViewModel(
         refreshSnapshot()
     }
 
+    fun remainingOutgoingSmsMinutes(threadId: String): Long =
+        gameRepository.remainingOutgoingSmsMinutes(threadId)
+
+    fun sendOutgoingSms(template: OutgoingSmsTemplateDef) {
+        val rem = gameRepository.remainingOutgoingSmsMinutes(template.targetThreadId)
+        if (rem > 0L) {
+            _statusToast.value = "Написать снова можно через ${formatMinutes(rem)}."
+            refreshSnapshot()
+            return
+        }
+        gameRepository.sendOutgoingSms(template)
+        val summary = template.effects.formatRussianSummary()
+        _statusToast.value = when {
+            !template.triggersEventId.isNullOrBlank() -> "Сообщение отправлено. Запланировано событие!"
+            summary.isNotBlank() -> summary
+            else -> "Сообщение отправлено."
+        }
+        refreshSnapshot()
+    }
+
     fun replyToSms(threadId: String, messageId: String, reply: SmsReplyOption) {
         gameRepository.replyToSms(threadId, messageId, reply)
         val summary = reply.effects.formatRussianSummary()
-        if (summary.isNotBlank()) _statusToast.value = summary
+        _statusToast.value = when {
+            reply.createsInvitation != null -> "Договорённость записана: не забудь выполнить вовремя."
+            !reply.triggersEventId.isNullOrBlank() -> "Ответ отправлен — скоро появится событие."
+            summary.isNotBlank() -> summary
+            else -> null
+        }
         refreshSnapshot()
     }
 
@@ -544,7 +674,7 @@ class GameViewModel(
 
     fun debugResetCooldowns() {
         gameRepository.debugResetCooldowns()
-        _statusToast.value = "Кулдауны и таймер этапа дела сброшены"
+        _statusToast.value = "Кулдауны, лимиты SMS и таймер дела сброшены"
         refreshSnapshot()
     }
 
@@ -557,6 +687,12 @@ class GameViewModel(
     fun debugSendTestSms() {
         gameRepository.debugTriggerPoolSms()
         _statusToast.value = "Запущен триггер входящего SMS из пула"
+        refreshSnapshot()
+    }
+
+    fun debugTriggerSpecialEvent(kind: String) {
+        gameRepository.debugTriggerSpecialEvent(kind)
+        _statusToast.value = if (kind == "RIVAL") "Событие Воллера поставлено в очередь" else "Проблемный ивент поставлен в очередь"
         refreshSnapshot()
     }
 
@@ -596,6 +732,7 @@ class GameViewModelFactory(private val container: AppContainer) : ViewModelProvi
             gameRepository = container.gameRepository,
             contentRepository = container.contentRepository,
             customContentManager = container.customContentManager,
+            assetResolver = container.assetResolver,
             visualStateResolver = container.visualStateResolver,
             clock = container.clockProvider
         ) as T

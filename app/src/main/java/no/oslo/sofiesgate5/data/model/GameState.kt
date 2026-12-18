@@ -44,6 +44,14 @@ data class GameState(
     val firedCaseMessageIds: List<String> = emptyList(),
     val scheduledCaseMessages: List<ScheduledCaseMessage> = emptyList(),
     val lastPoolSmsMillis: Long = 0L,
+    val dailySmsCategoryDates: Map<String, String> = emptyMap(),
+    val pendingInvitations: List<PendingInvitation> = emptyList(),
+    val outgoingSmsCooldowns: Map<String, Long> = emptyMap(),
+
+    val scheduledEvents: List<ScheduledEventItem> = emptyList(),
+    val pendingSpecialEventId: String? = null,
+    val firedSpecialEventIds: Map<String, Long> = emptyMap(),
+    val lastAutonomousEventMillis: Long = 0L,
 
     val pendingCrisisId: String? = null,
     val pendingRehabCheckpointId: String? = null,
@@ -84,7 +92,7 @@ data class GameState(
 
     fun appendJournal(timestampMillis: Long, text: String, category: String = "EVENT"): GameState {
         if (text.isBlank()) return this
-        val updated = (listOf(JournalEntry(timestampMillis, text, category)) + journal).take(160)
+        val updated = (listOf(JournalEntry(timestampMillis, text, category)) + journal).take(180)
         return copy(journal = updated)
     }
 
@@ -92,6 +100,26 @@ data class GameState(
         thread.messages.count { it.isFromContact && !it.isRead }
     }
 }
+
+@Serializable
+data class PendingInvitation(
+    val id: String,
+    val title: String,
+    val contactId: String,
+    val threadId: String,
+    val requiredActionIds: List<String> = emptyList(),
+    val deadlineMillis: Long,
+    val fulfillBonus: StatEffects = StatEffects(),
+    val noShowEffects: StatEffects = StatEffects(),
+    val noShowSmsText: String = "",
+    val noShowLogText: String = ""
+)
+
+@Serializable
+data class ScheduledEventItem(
+    val eventId: String,
+    val triggerAtMillis: Long
+)
 
 @Serializable
 data class ScheduledCaseMessage(
@@ -117,8 +145,13 @@ data class ActiveCaseState(
     val insomniaBonusReady: Boolean = false,
     val pausedForRehab: Boolean = false,
     val nextStepAvailableAtMillis: Long = 0L,
+    val remainingWorkMillis: Long = 0L,
     val waitingReason: String = "",
     val pendingNodeEntry: Boolean = false,
+    val overtimeApprovedDateIso: String? = null,
+    val overtimeDeclinedDateIso: String? = null,
+    val overtimePromptPending: Boolean = false,
+    val timerFrozen: Boolean = false,
     val notifiedReadyNodeId: String? = null
 )
 

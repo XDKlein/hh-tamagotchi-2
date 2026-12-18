@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import no.oslo.sofiesgate5.data.model.OutgoingSmsTemplateDef
 import no.oslo.sofiesgate5.data.model.SmsReplyOption
 import no.oslo.sofiesgate5.data.model.SmsThreadState
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
@@ -42,9 +43,12 @@ import no.oslo.sofiesgate5.ui.viewmodel.GameViewModel
 @Composable
 fun ChatThreadScreen(
     thread: SmsThreadState,
+    outgoingTemplates: List<OutgoingSmsTemplateDef>,
+    outgoingCooldownMinutes: Long,
     formatTime: (Long) -> String,
     remainingMinutesUntil: (Long) -> Long,
     onReply: (messageId: String, reply: SmsReplyOption) -> Unit,
+    onSendOutgoing: (OutgoingSmsTemplateDef) -> Unit,
     onBack: () -> Unit
 ) {
     val pendingReplyMsg = thread.messages.lastOrNull {
@@ -79,6 +83,7 @@ fun ChatThreadScreen(
                     "ivana" -> "Психолог, Барнехус"
                     "philip" -> "Сын Иваны"
                     "ellen" -> "Полиция Осло"
+                    "waaler" -> "Инспектор (соперник)"
                     else -> "Служебный / внешний контакт"
                 }
                 Text(roleHint, style = MaterialTheme.typography.labelSmall, color = NoirTextMuted)
@@ -92,6 +97,16 @@ fun ChatThreadScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (thread.messages.isEmpty()) {
+                item {
+                    Text(
+                        text = "Переписка пока пуста. Выберите сообщение ниже, чтобы написать от лица Харри.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextMuted,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                }
+            }
             items(thread.messages, key = { it.id }) { msg ->
                 val align = if (msg.isFromContact) Alignment.CenterStart else Alignment.CenterEnd
                 val bg = if (msg.isFromContact) NoirCard else Color(0xFF283442)
@@ -142,9 +157,9 @@ fun ChatThreadScreen(
                     pendingReplyMsg.ignoreDeadlineMillis?.let { dl ->
                         val rem = remainingMinutesUntil(dl)
                         Text(
-                            text = "Ответить за ${GameViewModel.formatMinutes(rem)}",
+                            text = "Сгорит через ${GameViewModel.formatMinutes(rem)}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (rem <= 60) NoirCrimson else NoirTextSecondary
+                            color = if (rem <= 30) NoirCrimson else NoirTextSecondary
                         )
                     }
                 }
@@ -155,6 +170,45 @@ fun ChatThreadScreen(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(reply.text, style = MaterialTheme.typography.bodyMedium, color = NoirTextPrimary)
+                    }
+                }
+            }
+        } else if (outgoingTemplates.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NoirSlate)
+                    .border(1.dp, NoirBorder)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("НАПИСАТЬ ОТ ХАРРИ:", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    if (outgoingCooldownMinutes > 0L) {
+                        Text(
+                            text = "Через ${GameViewModel.formatMinutes(outgoingCooldownMinutes)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoirTextMuted
+                        )
+                    }
+                }
+                val canSend = outgoingCooldownMinutes <= 0L
+                outgoingTemplates.forEach { tpl ->
+                    OutlinedButton(
+                        onClick = { onSendOutgoing(tpl) },
+                        enabled = canSend,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = tpl.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (canSend) NoirTextPrimary else NoirTextMuted
+                        )
                     }
                 }
             }

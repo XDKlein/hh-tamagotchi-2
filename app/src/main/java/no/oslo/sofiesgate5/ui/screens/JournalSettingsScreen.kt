@@ -20,11 +20,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.BuildConfig
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.storage.CustomAssetKind
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
+import no.oslo.sofiesgate5.data.storage.CustomContentManager
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
 import no.oslo.sofiesgate5.ui.theme.NoirCard
@@ -51,6 +56,11 @@ import no.oslo.sofiesgate5.ui.viewmodel.MainUiSnapshot
 
 private data class JournalFilterTab(val code: String, val label: String)
 
+private data class PendingImageUpload(
+    val uri: Uri,
+    val kind: CustomAssetKind
+)
+
 @Composable
 fun JournalSettingsScreen(
     snapshot: MainUiSnapshot,
@@ -58,6 +68,8 @@ fun JournalSettingsScreen(
     onToggleIdleBreathing: (Boolean) -> Unit,
     onToggleQuietHours: (Boolean) -> Unit,
     onImportCustomJson: (Uri, CustomContentKind) -> Unit,
+    onSaveCustomEventJson: (String) -> Boolean,
+    onImportCustomImage: (Uri, String, CustomAssetKind) -> Unit,
     onClearCustomContent: () -> Unit,
     onExportSaveUri: (Uri) -> Unit,
     onImportSaveUri: (Uri) -> Unit,
@@ -65,12 +77,17 @@ fun JournalSettingsScreen(
     onDebugResetCooldowns: () -> Unit,
     onDebugForceStage: (AlcoholStage) -> Unit,
     onDebugSendTestSms: () -> Unit,
+    onDebugTriggerSpecialEvent: (String) -> Unit,
     onDebugResetStats: () -> Unit
 ) {
     val state = snapshot.gameState
     var tapCount by remember { mutableIntStateOf(0) }
     var lastTapMillis by remember { mutableLongStateOf(0L) }
     var showDebugDialog by remember { mutableStateOf(false) }
+    var showCreateEventDialog by remember { mutableStateOf(false) }
+    var eventJsonDraft by remember { mutableStateOf(CustomContentManager.SAMPLE_CUSTOM_EVENT_JSON) }
+    var pendingUpload by remember { mutableStateOf<PendingImageUpload?>(null) }
+    var uploadAssetName by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("ALL") }
 
     val importEventsLauncher = rememberLauncherForActivityResult(
@@ -80,6 +97,24 @@ fun JournalSettingsScreen(
     val importMessagesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.MESSAGES_POOL) }
+
+    val importBgImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            uploadAssetName = "bg_custom_01"
+            pendingUpload = PendingImageUpload(uri, CustomAssetKind.BACKGROUND)
+        }
+    }
+
+    val importSpriteImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            uploadAssetName = "waaler_normal"
+            pendingUpload = PendingImageUpload(uri, CustomAssetKind.SPRITE)
+        }
+    }
 
     val exportSaveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -102,7 +137,7 @@ fun JournalSettingsScreen(
     val filteredJournal = remember(state.journal, selectedFilter) {
         when (selectedFilter) {
             "ALL" -> state.journal
-            "CRISIS" -> state.journal.filter { it.category == "CRISIS" || it.category == "REHAB" }
+            "CRISIS" -> state.journal.filter { it.category in setOf("CRISIS", "REHAB", "CONFLICT") }
             else -> state.journal.filter { it.category == selectedFilter }
         }
     }
@@ -114,8 +149,98 @@ fun JournalSettingsScreen(
             onResetCooldowns = onDebugResetCooldowns,
             onForceStage = onDebugForceStage,
             onSendTestSms = onDebugSendTestSms,
+            onTriggerSpecialEvent = onDebugTriggerSpecialEvent,
             onResetStats = onDebugResetStats,
             onDismiss = { showDebugDialog = false }
+        )
+    }
+
+    pendingUpload?.let { upload ->
+        AlertDialog(
+            onDismissRequest = { pendingUpload = null },
+            containerColor = NoirCard,
+            title = {
+                Text(
+                    text = if (upload.kind == CustomAssetKind.BACKGROUND) "Имя нового фона" else "Имя нового спрайта",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NoirAmber
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (upload.kind == CustomAssetKind.BACKGROUND) {
+                            "Латиница и подчёркивание (например: bg_dock_night или bg_oslo_street для замены):"
+                        } else {
+                            "Латиница и подчёркивание (например: waaler_normal, harry_normal, npc_custom):"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextSecondary
+                    )
+                    OutlinedTextField(
+                        value = uploadAssetName,
+                        onValueChange = { uploadAssetName = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onImportCustomImage(upload.uri, uploadAssetName, upload.kind)
+                        pendingUpload = null
+                    }
+                ) {
+                    Text("Сохранить", color = NoirAmber)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUpload = null }) {
+                    Text("Отмена", color = NoirTextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showCreateEventDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateEventDialog = false },
+            containerColor = NoirCard,
+            title = {
+                Text("Создать ивент (JSON)", style = MaterialTheme.typography.titleMedium, color = NoirAmber)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Отредактируй шаблон или вставь свой JSON (contentType: daily_events). Можно ссылаться на загруженные фоны и спрайты.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextSecondary
+                    )
+                    OutlinedTextField(
+                        value = eventJsonDraft,
+                        onValueChange = { eventJsonDraft = it },
+                        modifier = Modifier.fillMaxWidth().height(260.dp),
+                        textStyle = MaterialTheme.typography.labelSmall.copy(color = NoirTextPrimary)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (onSaveCustomEventJson(eventJsonDraft)) {
+                            showCreateEventDialog = false
+                        }
+                    }
+                ) {
+                    Text("Сохранить ивент", color = NoirAmber)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateEventDialog = false }) {
+                    Text("Отмена", color = NoirTextSecondary)
+                }
+            }
         )
     }
 
@@ -185,13 +310,21 @@ fun JournalSettingsScreen(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("КОНТЕНТ И СОХРАНЕНИЯ (.JSON)", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                Text("МОДЫ, ИВЕНТЫ И ГРАФИКА", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
                 val counts = snapshot.customCounts
                 Text(
-                    text = "Пользовательские файлы: дел ${counts.casesCount} • событий ${counts.eventsPacksCount} • SMS-паков ${counts.messagePacksCount}",
+                    text = "Свои файлы: дел ${counts.casesCount} • паков событий ${counts.eventsPacksCount} • SMS ${counts.messagePacksCount} • фонов ${counts.customBackgroundsCount} • спрайтов ${counts.customSpritesCount}",
                     style = MaterialTheme.typography.bodySmall,
                     color = NoirTextSecondary
                 )
+
+                OutlinedButton(
+                    onClick = { showCreateEventDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Создать свой ивент (JSON редактор)", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,6 +343,26 @@ fun JournalSettingsScreen(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("Импорт SMS", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { importBgImageLauncher.launch(arrayOf("image/*")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Загрузить фон", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = { importSpriteImageLauncher.launch(arrayOf("image/*")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("Загрузить спрайт", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
                     }
                 }
 
@@ -239,7 +392,7 @@ fun JournalSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("Очистить загруженные .json паки", style = MaterialTheme.typography.labelSmall, color = NoirCrimson)
+                        Text("Очистить загруженные паки и картинки", style = MaterialTheme.typography.labelSmall, color = NoirCrimson)
                     }
                 }
             }
@@ -283,7 +436,7 @@ fun JournalSettingsScreen(
             }
         } else {
             items(filteredJournal.take(60)) { entry ->
-                val isCritical = entry.category == "CRISIS" || entry.category == "REHAB"
+                val isCritical = entry.category in setOf("CRISIS", "REHAB", "CONFLICT")
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

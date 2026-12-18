@@ -216,12 +216,30 @@
       ],
       "choices": [
         {
+          "id": "c2_ch_wax_proof",
+          "text": "Прижать Даля экспертизой синей лыжной мази из Хольменколлена",
+          "requiredClueIds": [
+            "c2_clue_wax"
+          ],
+          "bonusClueIds": [
+            "c2_clue_wax"
+          ],
+          "effects": {
+            "energy": -8,
+            "stress": 4,
+            "reputation": 4
+          },
+          "nextNodeId": "c2_n04_confront_henrik",
+          "waitMinutes": 90,
+          "logText": "Редкая лыжная мазь из SMS Эллен сломала алиби Хенрика Даля."
+        },
+        {
           "id": "c2_ch_cameras",
           "text": "Проверить ночные камеры АЗС у въезда в лес (Бодрость ≥ 35)",
           "check": {
             "stat": "energy",
             "operator": "GTE",
-            "threshold": 35,
+            "threshold": 55,
             "hidden": true,
             "allowInsightProc": true
           },
@@ -233,7 +251,10 @@
           "failNodeId": "c2_n03_wrong_widow",
           "insightProcNodeId": "c2_n99_insight",
           "logText": "Харри перебрал записи с ночных камер у въезда в Нордмарку.",
-          "waitMinutes": 90
+          "waitMinutes": 90,
+          "bonusClueIds": [
+            "c2_clue_wax"
+          ]
         }
       ]
     },
