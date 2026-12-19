@@ -84,7 +84,6 @@ class SimulationEngine(private val clock: ClockProvider) {
             }
 
             if (state.isSleeping) {
-                // Slower hunger drain overnight so Harry wakes up hungry for breakfast
                 satiety -= 5.0 * dtHours
                 energy += 12.5 * dtHours
                 stress -= 3.2 * dtHours
@@ -93,10 +92,12 @@ class SimulationEngine(private val clock: ClockProvider) {
 
                 val wokeUpMorning = dt.hour in 7..11 && (next - state.sleepStartedAtMillis) >= 3_600_000L
                 if (energy >= 95.0 || wokeUpMorning) {
-                    state = state.copy(isSleeping = false)
-                        .appendJournal(next, "Харри проснулся на Софиес гате.", "DAILY")
+                    state = state.copy(
+                        isSleeping = false,
+                        wokeUpFromSleepAtMillis = next
+                    ).appendJournal(next, "Харри проснулся на Софиес гате.", "DAILY")
                 }
-                state = advanceActiveCaseTimerSegment(state, dtMillis, window, dayType, todayIso, onDuty, isSleeping = true)
+                state = advanceActiveCaseTimerSegment(state, dtMillis, onDuty, isSleeping = true)
                 cursor = next
                 continue
             }
@@ -107,21 +108,20 @@ class SimulationEngine(private val clock: ClockProvider) {
             satiety -= satietyDrain * dtHours
             energy -= energyDrain * dtHours
 
-            // Advance active case timer with workday / overtime rules
+            // Advance active case timer with fixed workday / overtime rules
             val prevCase = state.activeCase
             val workingOvertimeNow = prevCase != null &&
-                prevCase.pendingNodeEntry &&
-                prevCase.remainingWorkMillis > 0L &&
-                prevCase.overtimeApprovedDateIso == todayIso &&
+                prevCase.isOvertimeApprovedForCurrentStep() &&
                 !onDuty &&
-                window != TimeWindow.NIGHT
+                state.alcoholStage != AlcoholStage.BINGE &&
+                state.alcoholStage != AlcoholStage.REHAB
 
             if (workingOvertimeNow) {
-                energy -= 2.5 * dtHours
-                stress += 3.2 * dtHours
+                energy -= 2.6 * dtHours
+                stress += 3.5 * dtHours
             }
 
-            state = advanceActiveCaseTimerSegment(state, dtMillis, window, dayType, todayIso, onDuty, isSleeping = false)
+            state = advanceActiveCaseTimerSegment(state, dtMillis, onDuty, isSleeping = false)
 
             // Auto-coffee during work hours when exhausted
             if (onDuty && energy < 32.0 && state.alcoholStage != AlcoholStage.BINGE) {
@@ -130,7 +130,6 @@ class SimulationEngine(private val clock: ClockProvider) {
                 health -= 1.8 * dtHours
             }
 
-            // Poor satiety or low energy damages health
             var healthDelta = 0.0
             if (satiety < 25.0) healthDelta -= 3.2 * dtHours
             if (satiety <= 5.0) healthDelta -= 2.0 * dtHours
@@ -142,7 +141,6 @@ class SimulationEngine(private val clock: ClockProvider) {
             }
             health += healthDelta
 
-            // Key spiral rule: lower health accelerates stress growth
             val healthMultiplier = 1.0 + ((100.0 - health.coerceIn(0.0, 100.0)) / 55.0)
             var stressDelta = (if (onDuty) 3.2 else 1.7) * healthMultiplier * dtHours
             if (ivana < 35.0) stressDelta += 1.4 * dtHours
@@ -262,49 +260,41 @@ class SimulationEngine(private val clock: ClockProvider) {
     private fun advanceActiveCaseTimerSegment(
         state: GameState,
         dtMillis: Long,
-        window: TimeWindow,
-        dayType: DayType,
-        todayIso: String,
         onDuty: Boolean,
         isSleeping: Boolean
     ): GameState {
         val active = state.activeCase ?: return state
         if (!active.pendingNodeEntry || active.remainingWorkMillis <= 0L) return state
+
         if (state.alcoholStage == AlcoholStage.BINGE || state.alcoholStage == AlcoholStage.REHAB || isSleeping) {
-            return state.copy(activeCase = active.copy(timerFrozen = true))
+            return state.copy(
+                activeCase = active.copy(
+                    timerFrozen = true,
+                    overtimePromptPending = false
+                )
+            )
         }
 
-        val approvedToday = active.overtimeApprovedDateIso == todayIso
-        val declinedToday = active.overtimeDeclinedDateIso == todayIso
-
-        val canTickNow = when {
-            onDuty -> true
-            dayType == DayType.WEEKDAY && window == TimeWindow.EVENING && approvedToday -> true
-            dayType == DayType.WEEKEND && window != TimeWindow.NIGHT && approvedToday -> true
-            else -> false
-        }
+        val approvedForStep = active.overtimeApprovedForNodeId == active.currentNodeId
+        val declinedForStep = active.overtimeDeclinedForNodeId == active.currentNodeId
+        val canTickNow = onDuty || approvedForStep
 
         if (canTickNow) {
             val remaining = (active.remainingWorkMillis - dtMillis).coerceAtLeast(0L)
             return state.copy(
                 activeCase = active.copy(
                     remainingWorkMillis = remaining,
+                    nextStepAvailableAtMillis = if (remaining == 0L) 0L else active.nextStepAvailableAtMillis,
                     timerFrozen = false,
                     overtimePromptPending = false
                 )
             )
         }
 
-        // Workday ended (weekday EVENING or weekend daytime) and timer still running -> offer overtime!
-        val shouldOfferOvertime = (
-            (dayType == DayType.WEEKDAY && window == TimeWindow.EVENING) ||
-                (dayType == DayType.WEEKEND && window != TimeWindow.NIGHT)
-            ) && !approvedToday && !declinedToday
-
         return state.copy(
             activeCase = active.copy(
                 timerFrozen = true,
-                overtimePromptPending = shouldOfferOvertime
+                overtimePromptPending = !declinedForStep
             )
         )
     }
@@ -312,34 +302,36 @@ class SimulationEngine(private val clock: ClockProvider) {
     fun syncCaseTimerFreezeFlags(state: GameState, nowMillis: Long): GameState {
         val active = state.activeCase ?: return state
         if (!active.pendingNodeEntry || active.remainingWorkMillis <= 0L) {
-            return if (active.timerFrozen || active.overtimePromptPending) {
-                state.copy(activeCase = active.copy(timerFrozen = false, overtimePromptPending = false))
+            return if (active.timerFrozen || active.overtimePromptPending || active.nextStepAvailableAtMillis != 0L) {
+                state.copy(
+                    activeCase = active.copy(
+                        remainingWorkMillis = 0L,
+                        nextStepAvailableAtMillis = 0L,
+                        timerFrozen = false,
+                        overtimePromptPending = false
+                    )
+                )
             } else state
         }
+
         val dt = clock.dateTimeAt(nowMillis)
         val window = dt.toTimeWindow()
         val dayType = dt.dayOfWeek.toDayType()
         val todayIso = dt.toLocalDate().toString()
         val onDuty = dayType == DayType.WEEKDAY && window == TimeWindow.WORK && state.workLeaveDateIso != todayIso
-        val approvedToday = active.overtimeApprovedDateIso == todayIso
-        val declinedToday = active.overtimeDeclinedDateIso == todayIso
+        val blockedByState = state.isSleeping ||
+            state.alcoholStage == AlcoholStage.BINGE ||
+            state.alcoholStage == AlcoholStage.REHAB
 
-        val activeNow = !state.isSleeping &&
-            state.alcoholStage != AlcoholStage.BINGE &&
-            state.alcoholStage != AlcoholStage.REHAB &&
-            (onDuty || (approvedToday && window != TimeWindow.NIGHT))
+        val approvedForStep = active.overtimeApprovedForNodeId == active.currentNodeId
+        val declinedForStep = active.overtimeDeclinedForNodeId == active.currentNodeId
 
-        val offerOvertime = !activeNow &&
-            !state.isSleeping &&
-            state.alcoholStage != AlcoholStage.BINGE &&
-            state.alcoholStage != AlcoholStage.REHAB &&
-            !approvedToday && !declinedToday &&
-            ((dayType == DayType.WEEKDAY && window == TimeWindow.EVENING) ||
-                (dayType == DayType.WEEKEND && window != TimeWindow.NIGHT))
+        val canTickNow = !blockedByState && (onDuty || approvedForStep)
+        val offerOvertime = !blockedByState && !canTickNow && !declinedForStep
 
         return state.copy(
             activeCase = active.copy(
-                timerFrozen = !activeNow,
+                timerFrozen = !canTickNow,
                 overtimePromptPending = offerOvertime
             )
         )

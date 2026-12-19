@@ -64,11 +64,7 @@ class CaseEngine(
 
     fun remainingWaitMinutes(active: ActiveCaseState, nowMillis: Long): Long {
         if (!active.pendingNodeEntry) return 0L
-        val millis = when {
-            active.remainingWorkMillis > 0L -> active.remainingWorkMillis
-            active.nextStepAvailableAtMillis > nowMillis -> active.nextStepAvailableAtMillis - nowMillis
-            else -> 0L
-        }
+        val millis = active.remainingWorkMillis.coerceAtLeast(0L)
         if (millis <= 0L) return 0L
         return (millis + 59_999L) / 60_000L
     }
@@ -227,20 +223,18 @@ class CaseEngine(
         val reason = buildWaitingReason(targetNode)
         val waitMillis = waitMinutes * 60_000L
         val onDutyNow = dayType == DayType.WEEKDAY && window == TimeWindow.WORK && updated.workLeaveDateIso != todayIso
-        val approvedOvertimeToday = active.overtimeApprovedDateIso == todayIso
-        val declinedOvertimeToday = active.overtimeDeclinedDateIso == todayIso
-        val frozenNow = !onDutyNow && !(approvedOvertimeToday && window != TimeWindow.NIGHT)
-        val offerOvertime = frozenNow && !approvedOvertimeToday && !declinedOvertimeToday &&
-            ((dayType == DayType.WEEKDAY && window == TimeWindow.EVENING) ||
-                (dayType == DayType.WEEKEND && window != TimeWindow.NIGHT))
+        val frozenNow = !onDutyNow
+        val offerOvertime = frozenNow
 
         val pendingActive = active.copy(
             currentNodeId = targetNode.id,
             insomniaBonusReady = false,
             remainingWorkMillis = waitMillis,
-            nextStepAvailableAtMillis = nowMillis + waitMillis,
+            nextStepAvailableAtMillis = 0L,
             waitingReason = reason,
             pendingNodeEntry = true,
+            overtimeApprovedForNodeId = null,
+            overtimeDeclinedForNodeId = null,
             timerFrozen = frozenNow,
             overtimePromptPending = offerOvertime,
             notifiedReadyNodeId = null
@@ -300,6 +294,8 @@ class CaseEngine(
             nextStepAvailableAtMillis = 0L,
             waitingReason = "",
             pendingNodeEntry = false,
+            overtimeApprovedForNodeId = null,
+            overtimeDeclinedForNodeId = null,
             timerFrozen = false,
             overtimePromptPending = false,
             notifiedReadyNodeId = null

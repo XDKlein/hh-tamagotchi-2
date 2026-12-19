@@ -14,6 +14,7 @@ data class DailyEventsPack(
     val crisisChains: List<CrisisSceneDef> = emptyList(),
     val rehabCheckpoints: List<RehabCheckpointDef> = emptyList(),
     val specialEvents: List<SpecialEventDef> = emptyList(),
+    val weeklyDomesticEvents: List<SpecialEventDef> = emptyList(),
     val outgoingSmsTemplates: List<OutgoingSmsTemplateDef> = emptyList()
 )
 
@@ -120,16 +121,42 @@ data class RehabChoiceDef(
 data class SpecialEventDef(
     val id: String,
     val title: String,
-    val kind: String = "PROBLEM", // PROBLEM, RIVAL, FOLLOWUP, RARE
+    val kind: String = "PROBLEM", // PROBLEM, RIVAL, DREAM, WEEKLY_DOMESTIC, FOLLOWUP, RARE
     val priority: Int = 50,
     val cooldownHours: Int = 36,
     val manualTriggerOnly: Boolean = false,
+    val isCustom: Boolean = false,
     val triggers: SpecialEventTriggers = SpecialEventTriggers(),
     val background: String = "bg_oslo_street",
     val backgroundNight: String? = null,
+    // Branching multi-node graph (preferred)
+    val entryNodeId: String? = null,
+    val nodes: List<SpecialEventNodeDef> = emptyList(),
+    // Legacy single-node fallback
     val beats: List<DialogueBeat> = emptyList(),
     val choices: List<SpecialEventChoiceDef> = emptyList()
-)
+) {
+    fun isBranching(): Boolean = !entryNodeId.isNullOrBlank() && nodes.isNotEmpty()
+    fun entryNode(): SpecialEventNodeDef? = nodes.firstOrNull { it.id == entryNodeId } ?: nodes.firstOrNull()
+}
+
+@Serializable
+data class SpecialEventNodeDef(
+    val id: String,
+    val stageTitle: String = "",
+    val background: String? = null,
+    val backgroundNight: String? = null,
+    val endingType: String? = null, // VICTORY, PARTIAL, DEFEAT, or null if non-terminal
+    val endingSummary: String = "",
+    val endingEffects: StatEffects = StatEffects(),
+    val grantsCaseBonus: Boolean = false,
+    val triggersDrinkingRelapse: Boolean = false,
+    val logText: String = "",
+    val beats: List<DialogueBeat> = emptyList(),
+    val choices: List<SpecialEventChoiceDef> = emptyList()
+) {
+    fun isEnding(): Boolean = !endingType.isNullOrBlank() || choices.isEmpty()
+}
 
 @Serializable
 data class SpecialEventTriggers(
@@ -148,6 +175,8 @@ data class SpecialEventChoiceDef(
     val id: String,
     val text: String,
     val check: StatCheckDef? = null,
+    val nextNodeId: String? = null,
+    val failNodeId: String? = null,
     val effects: StatEffects = StatEffects(),
     val failEffects: StatEffects? = null,
     val followUpBeat: DialogueBeat? = null,

@@ -28,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.ui.components.AddThoughtDialog
 import no.oslo.sofiesgate5.ui.components.LiveCharacterSprite
 import no.oslo.sofiesgate5.ui.components.NoirBackground
 import no.oslo.sofiesgate5.ui.components.SpriteDisplaySpec
@@ -62,11 +64,14 @@ fun HarryHomeScreen(
     onOpenSpecialEventClick: () -> Unit,
     onApproveOvertime: () -> Unit,
     onDeclineOvertime: () -> Unit,
+    onCycleThought: () -> Unit,
+    onAddCustomThought: (String, String) -> Boolean,
     onDismissAlert: () -> Unit
 ) {
     val state = snapshot.gameState
     val visual = snapshot.visualState
     var showAllBasic by remember { mutableStateOf(false) }
+    var showAddThoughtDialog by remember { mutableStateOf(false) }
 
     val primaryActions = remember(snapshot.homeActions, state.isSleeping) {
         val ids = if (state.isSleeping) {
@@ -77,6 +82,13 @@ fun HarryHomeScreen(
         ids.mapNotNull { id -> snapshot.homeActions.firstOrNull { it.action.id == id } }
     }
 
+    if (showAddThoughtDialog) {
+        AddThoughtDialog(
+            onSave = onAddCustomThought,
+            onDismiss = { showAddThoughtDialog = false }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         NoirBackground(
             assetResolver = assetResolver,
@@ -84,7 +96,6 @@ fun HarryHomeScreen(
             nightBackground = visual.backgroundNight,
             isNight = visual.isNightVisual,
             dimmedForSleep = state.isSleeping,
-            assetVersion = snapshot.assetVersion
         )
 
         if (visual.harryEmotion != null && !state.isSleeping) {
@@ -96,7 +107,6 @@ fun HarryHomeScreen(
                     isSmoking = visual.isSmokingVisual
                 ),
                 idleBreathingEnabled = state.settings.idleBreathingEnabled,
-                assetVersion = snapshot.assetVersion,
                 spriteHeight = 410.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -143,11 +153,12 @@ fun HarryHomeScreen(
                 if (state.activeCase != null && state.alcoholStage != AlcoholStage.BINGE && state.alcoholStage != AlcoholStage.REHAB) {
                     val waitMin = snapshot.caseNextStepWaitMinutes
                     val pillText = when {
+                        waitMin > 0L && snapshot.caseOvertimeActive -> "Сверхур. • ${GameViewModel.formatMinutes(waitMin)}"
                         waitMin > 0L && snapshot.caseTimerFrozen -> "Дело • пауза"
                         waitMin > 0L -> "Дело • ${GameViewModel.formatMinutes(waitMin)}"
                         else -> "К делу →"
                     }
-                    val pillColor = if (waitMin > 0L) NoirTextSecondary else NoirAmber
+                    val pillColor = if (waitMin > 0L && !snapshot.caseOvertimeActive) NoirTextSecondary else NoirAmber
                     Text(
                         text = pillText,
                         style = MaterialTheme.typography.labelSmall,
@@ -162,14 +173,24 @@ fun HarryHomeScreen(
                 }
             }
 
-            // Special / Rival / Problem Event Banner
+            // Special / Rival / Problem / Bad Dream Event Banner
             snapshot.pendingSpecialEvent?.let { ev ->
-                val isHostile = ev.kind.uppercase() in setOf("RIVAL", "PROBLEM")
-                val borderCol = if (isHostile) NoirCrimson else NoirAmber
-                val bgCol = if (isHostile) Color(0xEB2A171B) else Color(0xEB232018)
-                val prefix = when (ev.kind.uppercase()) {
+                val kind = ev.kind.uppercase()
+                val borderCol = when (kind) {
+                    "RIVAL", "PROBLEM" -> NoirCrimson
+                    "DREAM" -> NoirSteel
+                    else -> NoirAmber
+                }
+                val bgCol = when (kind) {
+                    "RIVAL", "PROBLEM" -> Color(0xEB2A171B)
+                    "DREAM" -> Color(0xEB151D26)
+                    else -> Color(0xEB232018)
+                }
+                val prefix = when (kind) {
                     "RIVAL" -> "ВОЛЛЕР"
                     "PROBLEM" -> "ПРОБЛЕМА"
+                    "DREAM" -> "ДУРНОЙ СОН"
+                    "WEEKLY_DOMESTIC" -> "БЫТОВАЯ ПРОБЛЕМА"
                     "FOLLOWUP" -> "ПОСЛЕДСТВИЕ"
                     else -> "СОБЫТИЕ"
                 }
@@ -192,7 +213,7 @@ fun HarryHomeScreen(
                 }
             }
 
-            // End-of-workday Overtime Decision Card
+            // End-of-workday Overtime Decision Card (only shown when NOT yet approved or declined)
             if (snapshot.caseOvertimePromptPending && snapshot.caseNextStepWaitMinutes > 0L) {
                 Column(
                     modifier = Modifier
@@ -204,12 +225,12 @@ fun HarryHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "РАБОЧИЙ ДЕНЬ ОКОНЧЕН • ОСТАЛОСЬ ${GameViewModel.formatMinutes(snapshot.caseNextStepWaitMinutes).uppercase()}",
+                        text = "ВНЕ РАБОЧИХ ЧАСОВ • ОСТАЛОСЬ ${GameViewModel.formatMinutes(snapshot.caseNextStepWaitMinutes).uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = NoirAmber
                     )
                     Text(
-                        text = "Остаться сверхурочно (Бодрость -10, Стресс +12, Ивана -6) или уйти домой и заморозить таймер дела до 09:00?",
+                        text = "Остаться сверхурочно (Бодрость -10, Стресс +12, Ивана -6) или оставить таймер дела на паузе до 09:00?",
                         style = MaterialTheme.typography.bodySmall,
                         color = NoirTextPrimary
                     )
@@ -259,139 +280,181 @@ fun HarryHomeScreen(
             }
         }
 
+        // Bottom control dock + Harry's random thought strip right above stats
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Color(0xEB121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .border(1.dp, NoirBorder, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            StatBarsPanel(state = state)
-
-            when {
-                state.alcoholStage == AlcoholStage.BINGE -> {
-                    val binge = snapshot.bingeStatus
-                    Column(
+            // Harry's atmospheric internal thought strip (tap to cycle, "+" to add your own)
+            if (!state.isSleeping && snapshot.currentThought != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xCC121417))
+                        .border(1.dp, NoirBorder.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
+                        .clickable { onCycleThought() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "«${snapshot.currentThought.text}»",
+                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                        color = NoirTextPrimary.copy(alpha = 0.92f),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "+",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NoirAmber,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF28171A))
-                            .border(1.dp, NoirCrimson, RoundedCornerShape(10.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "ЗАПОЙ • Шаги выхода: ${binge?.recoveryStepsDone ?: 0}/${binge?.recoveryStepsRequired ?: 2}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NoirCrimson
-                        )
-                        val crisis = binge?.availableCrisis
-                        if (crisis != null) {
-                            Button(
-                                onClick = onOpenCrisisClick,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = NoirCrimson, contentColor = NoirTextPrimary),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Кризис: ${crisis.title}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(NoirCard)
+                            .border(1.dp, NoirAmber.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .clickable { showAddThoughtDialog = true }
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xEB121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .border(1.dp, NoirBorder, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatBarsPanel(state = state)
+
+                when {
+                    state.alcoholStage == AlcoholStage.BINGE -> {
+                        val binge = snapshot.bingeStatus
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF28171A))
+                                .border(1.dp, NoirCrimson, RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "ЗАПОЙ • Шаги выхода: ${binge?.recoveryStepsDone ?: 0}/${binge?.recoveryStepsRequired ?: 2}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NoirCrimson
+                            )
+                            val crisis = binge?.availableCrisis
+                            if (crisis != null) {
+                                Button(
+                                    onClick = onOpenCrisisClick,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = NoirCrimson, contentColor = NoirTextPrimary),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Кризис: ${crisis.title}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            } else {
+                                val waitText = binge?.nextCrisisInMinutes?.let {
+                                    "Следующее кризисное событие через ${GameViewModel.formatMinutes(it)}"
+                                } ?: "Вытащить Харри одной кнопкой нельзя — остаётся ждать вмешательства."
+                                Text(waitText, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
                             }
-                        } else {
-                            val waitText = binge?.nextCrisisInMinutes?.let {
-                                "Следующее кризисное событие через ${GameViewModel.formatMinutes(it)}"
-                            } ?: "Вытащить Харри одной кнопкой нельзя — остаётся ждать вмешательства."
-                            Text(waitText, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
                         }
                     }
-                }
-                state.alcoholStage == AlcoholStage.REHAB -> {
-                    val rehab = snapshot.rehabStatus
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF17222D))
-                            .border(1.dp, NoirSteel, RoundedCornerShape(10.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val dischargeStr = rehab?.let { GameViewModel.formatMinutes(it.autoDischargeInMinutes) } ?: "—"
-                        Text(
-                            text = "КЛИНИКА • Этапы: ${rehab?.checkpointsDone ?: 0}/${rehab?.checkpointsRequired ?: 3} • Выписка через $dischargeStr",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NoirAmber
-                        )
-                        val cp = rehab?.availableCheckpoint
-                        if (cp != null) {
+                    state.alcoholStage == AlcoholStage.REHAB -> {
+                        val rehab = snapshot.rehabStatus
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF17222D))
+                                .border(1.dp, NoirSteel, RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val dischargeStr = rehab?.let { GameViewModel.formatMinutes(it.autoDischargeInMinutes) } ?: "—"
+                            Text(
+                                text = "КЛИНИКА • Этапы: ${rehab?.checkpointsDone ?: 0}/${rehab?.checkpointsRequired ?: 3} • Выписка через $dischargeStr",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NoirAmber
+                            )
+                            val cp = rehab?.availableCheckpoint
+                            if (cp != null) {
+                                Button(
+                                    onClick = onOpenRehabClick,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Пройти этап восстановления (${cp.order}/${rehab.checkpointsRequired})", color = NoirGraphite)
+                                }
+                            } else {
+                                val waitStr = rehab?.nextCheckpointInMinutes?.let {
+                                    "Следующий этап восстановления через ${GameViewModel.formatMinutes(it)}"
+                                } ?: "Ожидание выписки..."
+                                Text(waitStr, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
+                            }
+                        }
+                    }
+                    state.isSleeping -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Button(
-                                onClick = onOpenRehabClick,
-                                modifier = Modifier.fillMaxWidth(),
+                                onClick = onWakeUpClick,
+                                modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Пройти этап восстановления (${cp.order}/${rehab.checkpointsRequired})", color = NoirGraphite)
+                                Text("Разбудить Харри", style = MaterialTheme.typography.titleSmall, color = NoirGraphite)
                             }
-                        } else {
-                            val waitStr = rehab?.nextCheckpointInMinutes?.let {
-                                "Следующий этап восстановления через ${GameViewModel.formatMinutes(it)}"
-                            } ?: "Ожидание выписки..."
-                            Text(waitStr, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
-                        }
-                    }
-                }
-                state.isSleeping -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = onWakeUpClick,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Разбудить Харри", style = MaterialTheme.typography.titleSmall, color = NoirGraphite)
-                        }
-                        primaryActions.firstOrNull()?.let { insomnia ->
-                            ContextActionButton(
-                                item = insomnia,
-                                onClick = { onActionClick(insomnia.action.id) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    val visibleList = if (showAllBasic) primaryActions else primaryActions.take(3)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        visibleList.chunked(2).forEach { rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                rowItems.forEach { item ->
-                                    ContextActionButton(
-                                        item = item,
-                                        onClick = { onActionClick(item.action.id) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                if (rowItems.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
+                            primaryActions.firstOrNull()?.let { insomnia ->
+                                ContextActionButton(
+                                    item = insomnia,
+                                    onClick = { onActionClick(insomnia.action.id) },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
-                        if (primaryActions.size > 3) {
-                            Text(
-                                text = if (showAllBasic) "Скрыть доп. действия ▲" else "Спортзал / Врач ▼",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NoirTextSecondary,
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .clickable { showAllBasic = !showAllBasic }
-                                    .padding(top = 2.dp)
-                            )
+                    }
+                    else -> {
+                        val visibleList = if (showAllBasic) primaryActions else primaryActions.take(3)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            visibleList.chunked(2).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowItems.forEach { item ->
+                                        ContextActionButton(
+                                            item = item,
+                                            onClick = { onActionClick(item.action.id) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (rowItems.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                            if (primaryActions.size > 3) {
+                                Text(
+                                    text = if (showAllBasic) "Скрыть доп. действия ▲" else "Спортзал / Врач ▼",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NoirTextSecondary,
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .clickable { showAllBasic = !showAllBasic }
+                                        .padding(top = 2.dp)
+                                )
+                            }
                         }
                     }
                 }

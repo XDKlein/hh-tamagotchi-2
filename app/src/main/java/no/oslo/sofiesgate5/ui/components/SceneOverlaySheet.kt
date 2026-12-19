@@ -54,7 +54,6 @@ fun SceneOverlaySheet(
     discoveredClueIds: Set<String>,
     isNightVisual: Boolean,
     idleBreathingEnabled: Boolean,
-    assetVersion: Int,
     assetResolver: AssetResolver,
     onAdvanceBeat: () -> Unit,
     onChooseMicroscene: (MicrosceneChoiceDef) -> Unit,
@@ -124,20 +123,25 @@ fun SceneOverlaySheet(
             SceneDisplayData(scene.checkpoint.background, scene.checkpoint.backgroundNight, "КЛИНИКА • Этап ${scene.checkpoint.order}", beat, more, scene.statSummary, null, false)
         }
         is ActiveSceneUi.SpecialEventScene -> {
+            val node = scene.currentNode
+            val activeBeats = node?.beats ?: scene.event.beats
             val beat = scene.resolvedBeat
-                ?: scene.event.beats.getOrNull(scene.beatIndex)
+                ?: activeBeats.getOrNull(scene.beatIndex)
                 ?: DialogueBeat("harry", text = "...")
-            val more = scene.resolvedBeat == null && scene.beatIndex + 1 < scene.event.beats.size
+            val more = scene.resolvedBeat == null && scene.beatIndex + 1 < activeBeats.size
             val prefix = when (scene.event.kind.uppercase()) {
                 "RIVAL" -> "ВОЛЛЕР"
                 "PROBLEM" -> "КОНФЛИКТ"
+                "DREAM" -> "ДУРНОЙ СОН"
+                "WEEKLY_DOMESTIC" -> "БЫТ"
                 "FOLLOWUP" -> "ПОСЛЕДСТВИЕ"
                 else -> "СОБЫТИЕ"
             }
+            val stageSuffix = node?.stageTitle?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
             SceneDisplayData(
-                bgDay = scene.event.background,
-                bgNight = scene.event.backgroundNight,
-                titleBadge = "$prefix • ${scene.event.title}",
+                bgDay = node?.background ?: scene.event.background,
+                bgNight = node?.backgroundNight ?: scene.event.backgroundNight,
+                titleBadge = "$prefix • ${scene.event.title}$stageSuffix",
                 beat = beat,
                 hasMoreBeats = more,
                 statSummary = scene.statSummary,
@@ -157,8 +161,7 @@ fun SceneOverlaySheet(
             assetResolver = assetResolver,
             dayBackground = display.bgDay,
             nightBackground = display.bgNight,
-            isNight = isNightVisual,
-            assetVersion = assetVersion
+            isNight = isNightVisual
         )
 
         LiveCharacterSprite(
@@ -170,7 +173,6 @@ fun SceneOverlaySheet(
                 isSmoking = display.beat.speakerId.equals("harry", true) && display.beat.emotion.equals("smoking", true)
             ),
             idleBreathingEnabled = idleBreathingEnabled,
-            assetVersion = assetVersion,
             spriteHeight = 400.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -190,16 +192,19 @@ fun SceneOverlaySheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isUrgentBadge) NoirCrimson else NoirAmber,
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color(0xCC121417))
                     .border(1.dp, NoirBorder, RoundedCornerShape(6.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             )
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = "Закрыть",
                 style = MaterialTheme.typography.labelSmall,
                 color = NoirTextSecondary,
                 modifier = Modifier
+                    .padding(start = 8.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color(0xCC121417))
                     .border(1.dp, NoirBorder, RoundedCornerShape(6.dp))
@@ -219,6 +224,29 @@ fun SceneOverlaySheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Explicit Victory / Partial / Defeat ending header for branching events
+            if (scene is ActiveSceneUi.SpecialEventScene && !scene.endingType.isNullOrBlank()) {
+                val (endTitle, endColor, endBg) = when (scene.endingType.uppercase()) {
+                    "VICTORY" -> Triple("ПОЛНАЯ ПОБЕДА", NoirSage, Color(0xFF17261E))
+                    "DEFEAT" -> Triple("ПОЛНЫЙ ПРОИГРЫШ", NoirCrimson, Color(0xFF2B171A))
+                    else -> Triple("КОМПРОМИСС", NoirAmber, Color(0xFF262016))
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(endBg)
+                        .border(1.dp, endColor, RoundedCornerShape(8.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(endTitle, style = MaterialTheme.typography.labelSmall, color = endColor)
+                    if (scene.endingSummary.isNotBlank()) {
+                        Text(scene.endingSummary, style = MaterialTheme.typography.bodySmall, color = NoirTextPrimary)
+                    }
+                }
+            }
+
             if (!display.banner.isNullOrBlank()) {
                 Text(
                     text = display.banner,
@@ -299,13 +327,13 @@ fun SceneOverlaySheet(
                         Text("Готово")
                     }
                 }
-                scene is ActiveSceneUi.SpecialEventScene && scene.resolvedBeat != null -> {
+                scene is ActiveSceneUi.SpecialEventScene && (scene.resolvedBeat != null || scene.currentNode?.isEnding() == true) -> {
                     Button(
                         onClick = onClose,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite)
                     ) {
-                        Text("Закрыть")
+                        Text("Завершить событие")
                     }
                 }
                 scene is ActiveSceneUi.CrisisScene && scene.resolvedOutcome != null -> {
@@ -338,7 +366,8 @@ fun SceneOverlaySheet(
                     }
                 }
                 scene is ActiveSceneUi.SpecialEventScene -> {
-                    scene.event.choices.forEach { choice ->
+                    val activeChoices = scene.currentNode?.choices ?: scene.event.choices
+                    activeChoices.forEach { choice ->
                         OutlinedButton(
                             onClick = { onChooseSpecialEvent(choice) },
                             modifier = Modifier.fillMaxWidth(),

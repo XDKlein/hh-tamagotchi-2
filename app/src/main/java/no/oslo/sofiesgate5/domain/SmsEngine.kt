@@ -212,7 +212,13 @@ class SmsEngine(private val clock: ClockProvider) {
         val window = nowDt.toTimeWindow()
         val todayIso = nowDt.toLocalDate().toString()
 
-        val candidates = poolMessages.filter { msg ->
+        val filteredPool = if (state.settings.hideBuiltInSms) {
+            poolMessages.filter { it.isCustom }
+        } else {
+            poolMessages
+        }
+
+        val candidates = filteredPool.filter { msg ->
             if (msg.triggers.triggerTag == "ONBOARDING") return@filter false
 
             // Enforce strictly max 1 SMS per calendar day per category (including INVITATION max 1/day)

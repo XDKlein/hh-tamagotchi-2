@@ -44,6 +44,8 @@ class SimulationSyncWorker(
             val title = when (ev?.kind?.uppercase()) {
                 "RIVAL" -> "Том Воллер"
                 "PROBLEM" -> "Срочный разговор"
+                "DREAM" -> "Дурной сон"
+                "WEEKLY_DOMESTIC" -> "Бытовая проблема"
                 else -> "Событие в Осло"
             }
             container.notificationHelper.postSilentVibrateNotification(

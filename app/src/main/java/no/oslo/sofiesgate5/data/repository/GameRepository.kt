@@ -111,9 +111,19 @@ class GameRepository(
         return caseEngine.remainingWaitMinutes(active, now)
     }
 
-    fun approveOvertimeToday(): GameState {
+    fun approveOvertimeToday(): Pair<GameState, Boolean> {
         val synced = syncRealTime()
-        val active = synced.activeCase ?: return synced
+        val active = synced.activeCase ?: return synced to false
+        if (!active.pendingNodeEntry || active.remainingWorkMillis <= 0L) {
+            return synced to false
+        }
+        // Prevent double-clicking and double-draining stats for the same step
+        if (active.overtimeApprovedForNodeId == active.currentNodeId) {
+            val fixed = synced.copy(
+                activeCase = active.copy(timerFrozen = false, overtimePromptPending = false)
+            )
+            return commit(fixed) to false
+        }
         val now = clock.nowMillis(synced.debugOffsetMillis)
         val todayIso = clock.dateTimeAt(now).toLocalDate().toString()
         val next = synced
@@ -123,12 +133,14 @@ class GameRepository(
                 activeCase = active.copy(
                     overtimeApprovedDateIso = todayIso,
                     overtimeDeclinedDateIso = null,
+                    overtimeApprovedForNodeId = active.currentNodeId,
+                    overtimeDeclinedForNodeId = null,
                     overtimePromptPending = false,
                     timerFrozen = false
                 )
             )
-            .appendJournal(now, "Харри остался работать сверхурочно (Бодрость -10, Стресс +12, Ивана -6).", "CASE")
-        return commit(next)
+            .appendJournal(now, "Харри остался работать сверхурочно (Бодрость -10, Стресс +12, Ивана -6). Таймер дела разморожен.", "CASE")
+        return commit(next) to true
     }
 
     fun declineOvertimeToday(): GameState {
@@ -136,14 +148,22 @@ class GameRepository(
         val active = synced.activeCase ?: return synced
         val now = clock.nowMillis(synced.debugOffsetMillis)
         val todayIso = clock.dateTimeAt(now).toLocalDate().toString()
+        val wasOvertime = active.overtimeApprovedForNodeId == active.currentNodeId
         val next = synced.copy(
             activeCase = active.copy(
                 overtimeApprovedDateIso = null,
                 overtimeDeclinedDateIso = todayIso,
+                overtimeApprovedForNodeId = null,
+                overtimeDeclinedForNodeId = active.currentNodeId,
                 overtimePromptPending = false,
                 timerFrozen = true
             )
-        ).appendJournal(now, "Харри ушёл с работы вовремя — таймер дела заморожен до начала следующего рабочего дня (09:00).", "CASE")
+        ).appendJournal(
+            now,
+            if (wasOvertime) "Харри прервал сверхурочную и ушёл домой — таймер дела заморожен до 09:00."
+            else "Харри ушёл с работы вовремя — таймер дела заморожен до 09:00 следующего рабочего дня.",
+            "CASE"
+        )
         return commit(next)
     }
 
@@ -168,7 +188,9 @@ class GameRepository(
 
     fun getPendingSpecialEvent(state: GameState = _state.value): SpecialEventDef? {
         val id = state.pendingSpecialEventId ?: return null
-        return contentRepository.getBundle().dailyEvents.specialEvents.firstOrNull { it.id == id }
+        val found = contentRepository.getBundle().dailyEvents.specialEvents.firstOrNull { it.id == id } ?: return null
+        if (state.settings.hideBuiltInEvents && !found.isCustom) return null
+        return found
     }
 
     fun applySpecialEventChoice(event: SpecialEventDef, choice: SpecialEventChoiceDef): SpecialEventOutcome {
@@ -324,10 +346,12 @@ class GameRepository(
     fun wakeUpNow(): GameState {
         val synced = syncRealTime()
         val now = clock.nowMillis(synced.debugOffsetMillis)
-        return commit(
-            synced.copy(isSleeping = false)
-                .appendJournal(now, "Харри поднялся раньше будильника.", "DAILY")
-        )
+        var woke = synced.copy(
+            isSleeping = false,
+            wokeUpFromSleepAtMillis = now
+        ).appendJournal(now, "Харри поднялся раньше будильника.", "DAILY")
+        woke = specialEventsEngine.syncSpecialEvents(woke, contentRepository.getBundle().dailyEvents, now)
+        return commit(woke)
     }
 
     fun applyCaseChoice(choice: CaseChoiceDef): CaseTransitionResult {
@@ -428,6 +452,28 @@ class GameRepository(
         return commit(current.copy(settings = current.settings.copy(quietHoursEnabled = enabled)))
     }
 
+    fun updateHideBuiltInEvents(enabled: Boolean): GameState {
+        val current = _state.value
+        var updated = current.copy(settings = current.settings.copy(hideBuiltInEvents = enabled))
+        if (enabled && !updated.pendingSpecialEventId.isNullOrBlank()) {
+            val ev = contentRepository.getBundle().dailyEvents.specialEvents.firstOrNull { it.id == updated.pendingSpecialEventId }
+            if (ev != null && !ev.isCustom) {
+                updated = updated.copy(pendingSpecialEventId = null)
+            }
+        }
+        return commit(updated)
+    }
+
+    fun updateHideBuiltInSms(enabled: Boolean): GameState {
+        val current = _state.value
+        return commit(current.copy(settings = current.settings.copy(hideBuiltInSms = enabled)))
+    }
+
+    fun updateHideBuiltInThoughts(enabled: Boolean): GameState {
+        val current = _state.value
+        return commit(current.copy(settings = current.settings.copy(hideBuiltInThoughts = enabled)))
+    }
+
     fun dismissPendingAlert(): GameState =
         commit(_state.value.copy(pendingAlertText = null))
 
@@ -445,6 +491,8 @@ class GameRepository(
         val updatedCase = current.activeCase?.copy(
             remainingWorkMillis = 0L,
             nextStepAvailableAtMillis = 0L,
+            overtimeApprovedForNodeId = null,
+            overtimeDeclinedForNodeId = null,
             timerFrozen = false,
             overtimePromptPending = false
         )
@@ -453,6 +501,7 @@ class GameRepository(
                 cooldowns = emptyMap(),
                 outgoingSmsCooldowns = emptyMap(),
                 dailySmsCategoryDates = emptyMap(),
+                lastWeeklyDomesticWeekKey = null,
                 activeCase = updatedCase
             )
         )

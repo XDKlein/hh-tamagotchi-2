@@ -37,6 +37,7 @@ import no.oslo.sofiesgate5.ui.screens.HarryHomeScreen
 import no.oslo.sofiesgate5.ui.screens.JournalSettingsScreen
 import no.oslo.sofiesgate5.ui.screens.OnboardingScreen
 import no.oslo.sofiesgate5.ui.screens.PeopleAndSmsScreen
+import no.oslo.sofiesgate5.ui.screens.SettingsScreen
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirCard
 import no.oslo.sofiesgate5.ui.theme.NoirGraphite
@@ -67,6 +68,7 @@ fun SofiesGateAppRoot(
 
     LaunchedEffect(pendingDeepLink, snapshot.gameState.onboardingCompleted) {
         if (!pendingDeepLink.isNullOrBlank() && snapshot.gameState.onboardingCompleted) {
+            viewModel.closeSettings()
             when (val target = parseDeepLinkUri(pendingDeepLink)) {
                 is DeepLinkTarget.Home -> {
                     viewModel.closeSmsThread()
@@ -117,125 +119,133 @@ fun SofiesGateAppRoot(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (openThread != null) {
-            val templatesForThread = snapshot.outgoingSmsTemplates.filter {
-                it.targetThreadId.equals(openThread.threadId, ignoreCase = true)
+        when {
+            snapshot.settingsOpen -> {
+                Scaffold(
+                    containerColor = NoirGraphite,
+                    snackbarHost = { NoirSnackbarHost(snackbarHostState) }
+                ) { _ ->
+                    SettingsScreen(
+                        snapshot = snapshot,
+                        onBack = { viewModel.closeSettings() },
+                        onToggleIdleBreathing = { viewModel.setIdleBreathing(it) },
+                        onToggleQuietHours = { viewModel.setQuietHours(it) },
+                        onToggleHideBuiltInEvents = { viewModel.setHideBuiltInEvents(it) },
+                        onToggleHideBuiltInSms = { viewModel.setHideBuiltInSms(it) },
+                        onToggleHideBuiltInThoughts = { viewModel.setHideBuiltInThoughts(it) },
+                        onImportCustomJson = { uri, kind -> viewModel.importCustomJson(uri, kind) },
+                        onSaveCustomEventJson = { raw -> viewModel.saveCustomEventJsonText(raw) },
+                        onAddCustomThought = { text, mood -> viewModel.addCustomThought(text, mood) },
+                        onDeleteCustomThought = { id -> viewModel.deleteCustomThought(id) },
+                        onClearCustomContent = { viewModel.clearCustomContent() },
+                        onExportSaveUri = { uri -> viewModel.exportSaveToUri(context, uri) },
+                        onImportSaveUri = { uri -> viewModel.importSaveFromUri(context, uri) },
+                        onDebugShiftHours = { viewModel.debugShiftHours(it) },
+                        onDebugResetCooldowns = { viewModel.debugResetCooldowns() },
+                        onDebugForceStage = { viewModel.debugForceStage(it) },
+                        onDebugSendTestSms = { viewModel.debugSendTestSms() },
+                        onDebugTriggerSpecialEvent = { kind -> viewModel.debugTriggerSpecialEvent(kind) },
+                        onDebugResetStats = { viewModel.debugResetStats() }
+                    )
+                }
             }
-            ChatThreadScreen(
-                thread = openThread,
-                outgoingTemplates = templatesForThread,
-                outgoingCooldownMinutes = viewModel.remainingOutgoingSmsMinutes(openThread.threadId),
-                formatTime = { viewModel.formatTimestamp(it) },
-                remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
-                onReply = { messageId, reply -> viewModel.replyToSms(openThread.threadId, messageId, reply) },
-                onSendOutgoing = { template -> viewModel.sendOutgoingSms(template) },
-                onBack = { viewModel.closeSmsThread() }
-            )
-        } else {
-            val unreadSms = snapshot.gameState.unreadSmsCount()
-            Scaffold(
-                containerColor = NoirGraphite,
-                snackbarHost = {
-                    SnackbarHost(hostState = snackbarHostState) { data ->
-                        Snackbar(
-                            snackbarData = data,
-                            containerColor = NoirCard,
-                            contentColor = NoirTextPrimary,
-                            actionColor = NoirAmber,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                        )
-                    }
-                },
-                bottomBar = {
-                    NavigationBar(containerColor = NoirSlate) {
-                        BottomTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = selectedTab == tab,
-                                onClick = {
-                                    viewModel.syncNow()
-                                    selectedTab = tab
-                                },
-                                icon = {
-                                    if (tab == BottomTab.PEOPLE && unreadSms > 0) {
-                                        BadgedBox(
-                                            badge = {
-                                                Badge(containerColor = NoirAmber, contentColor = NoirGraphite) {
-                                                    Text("$unreadSms")
+            openThread != null -> {
+                val templatesForThread = snapshot.outgoingSmsTemplates.filter {
+                    it.targetThreadId.equals(openThread.threadId, ignoreCase = true)
+                }
+                ChatThreadScreen(
+                    thread = openThread,
+                    outgoingTemplates = templatesForThread,
+                    outgoingCooldownMinutes = viewModel.remainingOutgoingSmsMinutes(openThread.threadId),
+                    formatTime = { viewModel.formatTimestamp(it) },
+                    remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
+                    onReply = { messageId, reply -> viewModel.replyToSms(openThread.threadId, messageId, reply) },
+                    onSendOutgoing = { template -> viewModel.sendOutgoingSms(template) },
+                    onBack = { viewModel.closeSmsThread() }
+                )
+            }
+            else -> {
+                val unreadSms = snapshot.gameState.unreadSmsCount()
+                Scaffold(
+                    containerColor = NoirGraphite,
+                    snackbarHost = { NoirSnackbarHost(snackbarHostState) },
+                    bottomBar = {
+                        NavigationBar(containerColor = NoirSlate) {
+                            BottomTab.entries.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = selectedTab == tab,
+                                    onClick = {
+                                        viewModel.syncNow()
+                                        selectedTab = tab
+                                    },
+                                    icon = {
+                                        if (tab == BottomTab.PEOPLE && unreadSms > 0) {
+                                            BadgedBox(
+                                                badge = {
+                                                    Badge(containerColor = NoirAmber, contentColor = NoirGraphite) {
+                                                        Text("$unreadSms")
+                                                    }
                                                 }
+                                            ) {
+                                                Icon(painter = painterResource(tab.iconRes), contentDescription = tab.label)
                                             }
-                                        ) {
+                                        } else {
                                             Icon(painter = painterResource(tab.iconRes), contentDescription = tab.label)
                                         }
-                                    } else {
-                                        Icon(painter = painterResource(tab.iconRes), contentDescription = tab.label)
-                                    }
-                                },
-                                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = NoirAmber,
-                                    selectedTextColor = NoirAmber,
-                                    unselectedIconColor = NoirTextMuted,
-                                    unselectedTextColor = NoirTextMuted,
-                                    indicatorColor = NoirCard
+                                    },
+                                    label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = NoirAmber,
+                                        selectedTextColor = NoirAmber,
+                                        unselectedIconColor = NoirTextMuted,
+                                        unselectedTextColor = NoirTextMuted,
+                                        indicatorColor = NoirCard
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
-                }
-            ) { innerPadding ->
-                Box(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-                    when (selectedTab) {
-                        BottomTab.HARRY -> HarryHomeScreen(
-                            snapshot = snapshot,
-                            assetResolver = assetResolver,
-                            onActionClick = { viewModel.startDailyAction(it) },
-                            onWakeUpClick = { viewModel.wakeUpNow() },
-                            onOpenCaseClick = { viewModel.openActiveCaseScene() },
-                            onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
-                            onOpenRehabClick = { viewModel.openAvailableRehabCheckpoint() },
-                            onOpenSpecialEventClick = { viewModel.openPendingSpecialEvent() },
-                            onApproveOvertime = { viewModel.approveOvertime() },
-                            onDeclineOvertime = { viewModel.declineOvertime() },
-                            onDismissAlert = { viewModel.dismissPendingAlert() }
-                        )
-                        BottomTab.CASE -> CaseFolderScreen(
-                            snapshot = snapshot,
-                            onContinueCase = { viewModel.openActiveCaseScene() },
-                            onStartNextCase = { viewModel.startNextCase() },
-                            onApproveOvertime = { viewModel.approveOvertime() },
-                            onDeclineOvertime = { viewModel.declineOvertime() },
-                            onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
-                            formatTime = { viewModel.formatTimestamp(it) }
-                        )
-                        BottomTab.PEOPLE -> PeopleAndSmsScreen(
-                            snapshot = snapshot,
-                            onSocialActionClick = { viewModel.startDailyAction(it) },
-                            onOpenThread = { viewModel.openSmsThread(it) },
-                            onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
-                            remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
-                            formatTime = { viewModel.formatTimestamp(it) }
-                        )
-                        BottomTab.JOURNAL -> JournalSettingsScreen(
-                            snapshot = snapshot,
-                            formatTime = { viewModel.formatTimestamp(it) },
-                            onToggleIdleBreathing = { viewModel.setIdleBreathing(it) },
-                            onToggleQuietHours = { viewModel.setQuietHours(it) },
-                            onImportCustomJson = { uri, kind -> viewModel.importCustomJson(uri, kind) },
-                            onSaveCustomEventJson = { raw -> viewModel.saveCustomEventJsonText(raw) },
-                            onImportCustomImage = { uri, key, kind -> viewModel.importCustomImageAsset(uri, key, kind) },
-                            onClearCustomContent = { viewModel.clearCustomContent() },
-                            onExportSaveUri = { uri -> viewModel.exportSaveToUri(context, uri) },
-                            onImportSaveUri = { uri -> viewModel.importSaveFromUri(context, uri) },
-                            onDebugShiftHours = { viewModel.debugShiftHours(it) },
-                            onDebugResetCooldowns = { viewModel.debugResetCooldowns() },
-                            onDebugForceStage = { viewModel.debugForceStage(it) },
-                            onDebugSendTestSms = { viewModel.debugSendTestSms() },
-                            onDebugTriggerSpecialEvent = { kind -> viewModel.debugTriggerSpecialEvent(kind) },
-                            onDebugResetStats = { viewModel.debugResetStats() }
-                        )
+                ) { innerPadding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+                        when (selectedTab) {
+                            BottomTab.HARRY -> HarryHomeScreen(
+                                snapshot = snapshot,
+                                assetResolver = assetResolver,
+                                onActionClick = { viewModel.startDailyAction(it) },
+                                onWakeUpClick = { viewModel.wakeUpNow() },
+                                onOpenCaseClick = { viewModel.openActiveCaseScene() },
+                                onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
+                                onOpenRehabClick = { viewModel.openAvailableRehabCheckpoint() },
+                                onOpenSpecialEventClick = { viewModel.openPendingSpecialEvent() },
+                                onApproveOvertime = { viewModel.approveOvertime() },
+                                onDeclineOvertime = { viewModel.declineOvertime() },
+                                onCycleThought = { viewModel.cycleHarryThought() },
+                                onAddCustomThought = { text, mood -> viewModel.addCustomThought(text, mood) },
+                                onDismissAlert = { viewModel.dismissPendingAlert() }
+                            )
+                            BottomTab.CASE -> CaseFolderScreen(
+                                snapshot = snapshot,
+                                onContinueCase = { viewModel.openActiveCaseScene() },
+                                onStartNextCase = { viewModel.startNextCase() },
+                                onApproveOvertime = { viewModel.approveOvertime() },
+                                onDeclineOvertime = { viewModel.declineOvertime() },
+                                onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
+                                formatTime = { viewModel.formatTimestamp(it) }
+                            )
+                            BottomTab.PEOPLE -> PeopleAndSmsScreen(
+                                snapshot = snapshot,
+                                onSocialActionClick = { viewModel.startDailyAction(it) },
+                                onOpenThread = { viewModel.openSmsThread(it) },
+                                onOpenCrisisClick = { viewModel.openAvailableCrisisScene() },
+                                remainingMinutesUntil = { viewModel.remainingMinutesUntil(it) },
+                                formatTime = { viewModel.formatTimestamp(it) }
+                            )
+                            BottomTab.JOURNAL -> JournalSettingsScreen(
+                                snapshot = snapshot,
+                                formatTime = { viewModel.formatTimestamp(it) },
+                                onOpenSettings = { viewModel.openSettings() }
+                            )
+                        }
                     }
                 }
             }
@@ -248,7 +258,6 @@ fun SofiesGateAppRoot(
                 discoveredClueIds = discoveredClueIds,
                 isNightVisual = snapshot.isNightVisual,
                 idleBreathingEnabled = snapshot.gameState.settings.idleBreathingEnabled,
-                assetVersion = snapshot.assetVersion,
                 assetResolver = assetResolver,
                 onAdvanceBeat = { viewModel.advanceSceneBeat() },
                 onChooseMicroscene = { viewModel.chooseMicrosceneOption(it) },
@@ -259,5 +268,21 @@ fun SofiesGateAppRoot(
                 onClose = { viewModel.closeScene() }
             )
         }
+    }
+}
+
+@Composable
+private fun NoirSnackbarHost(hostState: SnackbarHostState) {
+    SnackbarHost(hostState = hostState) { data ->
+        Snackbar(
+            snackbarData = data,
+            containerColor = NoirCard,
+            contentColor = NoirTextPrimary,
+            actionColor = NoirAmber,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+        )
     }
 }

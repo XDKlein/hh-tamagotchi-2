@@ -31,43 +31,27 @@ fun NoirBackground(
     nightBackground: String?,
     isNight: Boolean,
     dimmedForSleep: Boolean = false,
-    assetVersion: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    val resolved = remember(dayBackground, nightBackground, isNight, assetVersion) {
+    val resolved = remember(dayBackground, nightBackground, isNight) {
         assetResolver.resolveBackground(dayBackground, nightBackground, isNight)
-    }
-    val customBitmap = remember(resolved.customFilePath, assetVersion) {
-        resolved.customFilePath?.let { assetResolver.loadCustomImageBitmap(it, maxDimPx = 1600) }
     }
 
     Box(modifier = modifier.fillMaxSize().background(NoirGraphite)) {
-        when {
-            customBitmap != null -> {
-                Image(
-                    bitmap = customBitmap,
-                    contentDescription = resolved.resolvedName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            resolved.drawableResId != 0 -> {
-                Image(
-                    painter = painterResource(id = resolved.drawableResId),
-                    contentDescription = resolved.resolvedName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            else -> {
-                NoirProceduralBackgroundFallback(
-                    assetName = resolved.requestedName,
-                    isNight = isNight
-                )
-            }
+        if (resolved.drawableResId != 0) {
+            Image(
+                painter = painterResource(id = resolved.drawableResId),
+                contentDescription = resolved.resolvedName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            NoirProceduralBackgroundFallback(
+                assetName = resolved.requestedName,
+                isNight = isNight
+            )
         }
 
-        // Top and bottom vignette for crisp text readability
         Box(
             modifier = Modifier
                 .fillMaxSize()

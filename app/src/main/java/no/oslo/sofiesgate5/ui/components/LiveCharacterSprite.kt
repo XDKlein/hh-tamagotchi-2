@@ -53,7 +53,6 @@ fun LiveCharacterSprite(
     assetResolver: AssetResolver,
     spec: SpriteDisplaySpec,
     idleBreathingEnabled: Boolean,
-    assetVersion: Int = 0,
     spriteHeight: Dp = 390.dp,
     modifier: Modifier = Modifier
 ) {
@@ -74,15 +73,12 @@ fun LiveCharacterSprite(
         label = "speaker_crossfade",
         modifier = modifier
     ) { target ->
-        val resolved = remember(target.speakerId, target.emotion, target.npcSilhouette, assetVersion) {
+        val resolved = remember(target.speakerId, target.emotion, target.npcSilhouette) {
             assetResolver.resolveCharacterSprite(
                 speakerId = target.speakerId,
                 emotion = target.emotion,
                 npcSilhouette = target.npcSilhouette
             )
-        }
-        val customBitmap = remember(resolved.customFilePath, assetVersion) {
-            resolved.customFilePath?.let { assetResolver.loadCustomImageBitmap(it, maxDimPx = 1400) }
         }
         val blinkOverlayResId = remember(resolved.resolvedName, resolved.drawableResId) {
             if (resolved.drawableResId != 0) assetResolver.resolveEyesClosedOverlay(resolved.resolvedName) else 0
@@ -109,41 +105,29 @@ fun LiveCharacterSprite(
                 .height(spriteHeight)
                 .offset(y = breathOffsetDp.dp)
         ) {
-            when {
-                customBitmap != null -> {
+            if (resolved.drawableResId != 0) {
+                Image(
+                    painter = painterResource(id = resolved.drawableResId),
+                    contentDescription = resolved.resolvedName,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.BottomCenter,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (isBlinking && blinkOverlayResId != 0) {
                     Image(
-                        bitmap = customBitmap,
-                        contentDescription = resolved.resolvedName,
+                        painter = painterResource(id = blinkOverlayResId),
+                        contentDescription = null,
                         contentScale = ContentScale.Fit,
                         alignment = Alignment.BottomCenter,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                resolved.drawableResId != 0 -> {
-                    Image(
-                        painter = painterResource(id = resolved.drawableResId),
-                        contentDescription = resolved.resolvedName,
-                        contentScale = ContentScale.Fit,
-                        alignment = Alignment.BottomCenter,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    if (isBlinking && blinkOverlayResId != 0) {
-                        Image(
-                            painter = painterResource(id = blinkOverlayResId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.BottomCenter,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                else -> {
-                    NoirSilhouetteFallback(
-                        assetName = resolved.requestedName,
-                        isCrisis = target.emotion.equals("crisis", ignoreCase = true) ||
-                            target.speakerId.equals("waaler", ignoreCase = true)
-                    )
-                }
+            } else {
+                NoirSilhouetteFallback(
+                    assetName = resolved.requestedName,
+                    isCrisis = target.emotion.equals("crisis", ignoreCase = true) ||
+                        target.speakerId.equals("waaler", ignoreCase = true)
+                )
             }
         }
     }

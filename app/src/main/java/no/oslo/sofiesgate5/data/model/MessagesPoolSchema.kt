@@ -21,6 +21,7 @@ data class PoolMessageDef(
     val priority: Int = 50,
     val repeatable: Boolean = true,
     val cooldownHours: Int = 24,
+    val isCustom: Boolean = false,
     val triggers: PoolMessageTriggers = PoolMessageTriggers(),
     val text: String,
     val ignoreTimeoutMinutes: Int? = null,

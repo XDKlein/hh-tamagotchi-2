@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.core.time.ClockProvider
+import no.oslo.sofiesgate5.core.time.TimeWindow
 import no.oslo.sofiesgate5.core.time.russianLabel
 import no.oslo.sofiesgate5.core.time.russianShort
 import no.oslo.sofiesgate5.core.time.toTimeWindow
@@ -33,9 +33,10 @@ import no.oslo.sofiesgate5.data.model.RehabChoiceDef
 import no.oslo.sofiesgate5.data.model.SmsReplyOption
 import no.oslo.sofiesgate5.data.model.SpecialEventChoiceDef
 import no.oslo.sofiesgate5.data.model.SpecialEventDef
+import no.oslo.sofiesgate5.data.model.SpecialEventNodeDef
+import no.oslo.sofiesgate5.data.model.ThoughtDef
 import no.oslo.sofiesgate5.data.repository.ContentRepository
 import no.oslo.sofiesgate5.data.repository.GameRepository
-import no.oslo.sofiesgate5.data.storage.CustomAssetKind
 import no.oslo.sofiesgate5.data.storage.CustomContentCounts
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.data.storage.CustomContentManager
@@ -87,10 +88,13 @@ sealed class ActiveSceneUi {
 
     data class SpecialEventScene(
         val event: SpecialEventDef,
+        val currentNode: SpecialEventNodeDef? = null,
         val beatIndex: Int = 0,
         val resolvedBeat: DialogueBeat? = null,
         val statSummary: String? = null,
-        val checkBanner: String? = null
+        val checkBanner: String? = null,
+        val endingType: String? = null,
+        val endingSummary: String = ""
     ) : ActiveSceneUi()
 }
 
@@ -108,19 +112,23 @@ data class MainUiSnapshot(
     val activeCaseDef: CaseDefinition?,
     val caseNextStepWaitMinutes: Long,
     val caseTimerFrozen: Boolean,
+    val caseOvertimeActive: Boolean,
     val caseOvertimePromptPending: Boolean,
     val caseWaitingReason: String,
     val isCaseStepReadyToOpen: Boolean,
     val nextAvailableCaseTitle: String?,
     val totalCasesAvailable: Int,
     val customCounts: CustomContentCounts,
-    val assetVersion: Int,
     val bingeStatus: BingeStatusInfo?,
     val rehabStatus: RehabStatusInfo?,
     val pendingSpecialEvent: SpecialEventDef?,
     val outgoingSmsTemplates: List<OutgoingSmsTemplateDef>,
+    val currentThought: ThoughtDef? = null,
+    val totalThoughtsCount: Int = 0,
+    val userCustomThoughts: List<ThoughtDef> = emptyList(),
     val activeScene: ActiveSceneUi? = null,
     val openSmsThreadId: String? = null,
+    val settingsOpen: Boolean = false,
     val statusToast: String? = null
 )
 
@@ -128,7 +136,6 @@ class GameViewModel(
     private val gameRepository: GameRepository,
     private val contentRepository: ContentRepository,
     private val customContentManager: CustomContentManager,
-    private val assetResolver: AssetResolver,
     private val visualStateResolver: HarryVisualStateResolver,
     val clock: ClockProvider
 ) : ViewModel() {
@@ -138,22 +145,34 @@ class GameViewModel(
 
     private val _activeScene = MutableStateFlow<ActiveSceneUi?>(null)
     private val _openSmsThreadId = MutableStateFlow<String?>(null)
+    private val _settingsOpen = MutableStateFlow(false)
     private val _statusToast = MutableStateFlow<String?>(null)
-    private val _assetVersion = MutableStateFlow(0)
+    private val _currentThought = MutableStateFlow<ThoughtDef?>(null)
 
     private val _uiState = MutableStateFlow(buildSnapshot(gameRepository.state.value))
     val uiState: StateFlow<MainUiSnapshot> = _uiState.asStateFlow()
 
     init {
+        _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
+        refreshSnapshot()
+
         viewModelScope.launch {
             gameRepository.state.collect { state ->
+                if (_currentThought.value == null) {
+                    _currentThought.value = pickContextualThought(state, excludeId = null)
+                }
                 _uiState.value = buildSnapshot(state)
             }
         }
         viewModelScope.launch {
+            var tickCounter = 0
             while (isActive) {
                 delay(30_000L)
+                tickCounter++
                 val synced = gameRepository.syncRealTime()
+                if (tickCounter % 2 == 0) {
+                    _currentThought.value = pickContextualThought(synced, excludeId = _currentThought.value?.id)
+                }
                 _uiState.value = buildSnapshot(synced)
             }
         }
@@ -161,6 +180,92 @@ class GameViewModel(
 
     private fun refreshSnapshot() {
         _uiState.value = buildSnapshot(gameRepository.state.value)
+    }
+
+    private fun pickContextualThought(state: GameState, excludeId: String?): ThoughtDef? {
+        val rawAll = contentRepository.getBundle().thoughts
+        val all = if (state.settings.hideBuiltInThoughts) rawAll.filter { it.isCustom } else rawAll
+        if (all.isEmpty()) return null
+
+        val dt = clock.nowDateTime(state.debugOffsetMillis)
+        val window = dt.toTimeWindow()
+        val allowedMoods = mutableSetOf("ANY")
+
+        when (state.alcoholStage) {
+            AlcoholStage.BINGE, AlcoholStage.DRINKING -> allowedMoods += "BINGE"
+            AlcoholStage.REHAB -> allowedMoods += "REHAB"
+            AlcoholStage.SOBER -> {
+                if (state.stress >= 58) allowedMoods += "STRESS"
+                if (state.satiety <= 35) allowedMoods += "HUNGER"
+                if (window == TimeWindow.NIGHT) allowedMoods += "NIGHT"
+                if (window == TimeWindow.WORK || state.activeCase != null) {
+                    allowedMoods += "WORK"
+                    allowedMoods += "CASE"
+                }
+                if (state.ivanaRelation <= 65 || window == TimeWindow.EVENING || window == TimeWindow.NIGHT) {
+                    allowedMoods += "IVANA"
+                }
+                if (state.philipRelation <= 65 || window == TimeWindow.EVENING) {
+                    allowedMoods += "PHILIP"
+                }
+                if (state.activeCase != null || state.stress >= 50) {
+                    allowedMoods += "WAALER"
+                }
+            }
+        }
+
+        val matching = all.filter { it.mood.uppercase() in allowedMoods }
+        val poolBase = if (matching.isNotEmpty()) matching else all
+        val filtered = if (poolBase.size > 1 && excludeId != null) {
+            poolBase.filterNot { it.id == excludeId }
+        } else {
+            poolBase
+        }
+        return filtered[Random.nextInt(filtered.size)]
+    }
+
+    fun openSettings() {
+        _settingsOpen.value = true
+        refreshSnapshot()
+    }
+
+    fun closeSettings() {
+        _settingsOpen.value = false
+        refreshSnapshot()
+    }
+
+    fun cycleHarryThought() {
+        val state = gameRepository.state.value
+        _currentThought.value = pickContextualThought(state, excludeId = _currentThought.value?.id)
+        refreshSnapshot()
+    }
+
+    fun addCustomThought(rawText: String, moodCode: String): Boolean {
+        val report = customContentManager.addUserThought(rawText, moodCode)
+        if (report.success) {
+            contentRepository.invalidateCache()
+            val bundle = contentRepository.getBundle(forceReload = true)
+            val created = bundle.thoughts.firstOrNull { it.id == report.importedId }
+            if (created != null) {
+                _currentThought.value = created
+            }
+        }
+        _statusToast.value = report.message
+        refreshSnapshot()
+        return report.success
+    }
+
+    fun deleteCustomThought(thoughtId: String) {
+        val removed = customContentManager.deleteUserThought(thoughtId)
+        if (removed) {
+            contentRepository.invalidateCache()
+            contentRepository.getBundle(forceReload = true)
+            if (_currentThought.value?.id == thoughtId) {
+                _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
+            }
+            _statusToast.value = "Мысль удалена."
+            refreshSnapshot()
+        }
     }
 
     private fun buildSnapshot(state: GameState): MainUiSnapshot {
@@ -177,7 +282,10 @@ class GameViewModel(
         val activeCaseDef = state.activeCase?.let { contentRepository.findCaseById(it.caseId) }
         val caseWaitMinutes = gameRepository.remainingCaseWaitMinutes(state)
         val caseTimerFrozen = state.activeCase?.timerFrozen == true && caseWaitMinutes > 0L
-        val caseOvertimePrompt = state.activeCase?.overtimePromptPending == true && caseWaitMinutes > 0L
+        val caseOvertimeActive = state.activeCase?.isOvertimeApprovedForCurrentStep() == true &&
+            caseWaitMinutes > 0L && !caseTimerFrozen
+        val caseOvertimePrompt = state.activeCase?.overtimePromptPending == true &&
+            caseWaitMinutes > 0L && !caseOvertimeActive
         val caseWaitReason = state.activeCase?.waitingReason.orEmpty()
         val isCaseStepReady = state.activeCase?.pendingNodeEntry == true && caseWaitMinutes <= 0L
 
@@ -200,19 +308,23 @@ class GameViewModel(
             activeCaseDef = activeCaseDef,
             caseNextStepWaitMinutes = caseWaitMinutes,
             caseTimerFrozen = caseTimerFrozen,
+            caseOvertimeActive = caseOvertimeActive,
             caseOvertimePromptPending = caseOvertimePrompt,
             caseWaitingReason = caseWaitReason,
             isCaseStepReadyToOpen = isCaseStepReady,
             nextAvailableCaseTitle = nextUnplayed?.title,
             totalCasesAvailable = bundle.cases.size,
             customCounts = customContentManager.getCounts(),
-            assetVersion = _assetVersion.value,
             bingeStatus = bingeStatus,
             rehabStatus = rehabStatus,
             pendingSpecialEvent = pendingSpecial,
             outgoingSmsTemplates = bundle.dailyEvents.outgoingSmsTemplates,
+            currentThought = _currentThought.value,
+            totalThoughtsCount = bundle.thoughts.size,
+            userCustomThoughts = customContentManager.loadUserThoughts(),
             activeScene = _activeScene.value,
             openSmsThreadId = _openSmsThreadId.value,
+            settingsOpen = _settingsOpen.value,
             statusToast = _statusToast.value
         )
     }
@@ -224,18 +336,23 @@ class GameViewModel(
 
     fun completeOnboarding() {
         gameRepository.completeOnboarding()
+        _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
         refreshSnapshot()
     }
 
     fun approveOvertime() {
-        gameRepository.approveOvertimeToday()
-        _statusToast.value = "Харри остался сверхурочно: Бодрость -10, Стресс +12, Ивана -6."
+        val (_, newlyApproved) = gameRepository.approveOvertimeToday()
+        _statusToast.value = if (newlyApproved) {
+            "Сверхурочная смена активирована: Бодрость -10, Стресс +12, Ивана -6. Таймер запущен."
+        } else {
+            "Сверхурочная смена уже активна — таймер идёт."
+        }
         refreshSnapshot()
     }
 
     fun declineOvertime() {
         gameRepository.declineOvertimeToday()
-        _statusToast.value = "Таймер дела заморожен до начала следующего рабочего дня (09:00)."
+        _statusToast.value = "Таймер дела заморожен до 09:00 следующего рабочего дня."
         refreshSnapshot()
     }
 
@@ -247,7 +364,11 @@ class GameViewModel(
             refreshSnapshot()
             return
         }
-        _activeScene.value = ActiveSceneUi.SpecialEventScene(event = ev, beatIndex = 0)
+        _activeScene.value = ActiveSceneUi.SpecialEventScene(
+            event = ev,
+            currentNode = if (ev.isBranching()) ev.entryNode() else null,
+            beatIndex = 0
+        )
         refreshSnapshot()
     }
 
@@ -415,23 +536,12 @@ class GameViewModel(
         return report.success
     }
 
-    fun importCustomImageAsset(uri: Uri, assetKey: String, kind: CustomAssetKind) {
-        val report = customContentManager.importImageAsset(uri, assetKey, kind)
-        if (report.success) {
-            assetResolver.clearBitmapCache()
-            _assetVersion.value += 1
-        }
-        _statusToast.value = report.message
-        refreshSnapshot()
-    }
-
     fun clearCustomContent() {
         val count = customContentManager.clearAllCustomContent()
         contentRepository.invalidateCache()
         contentRepository.getBundle(forceReload = true)
-        assetResolver.clearBitmapCache()
-        _assetVersion.value += 1
-        _statusToast.value = if (count > 0) "Удалено пользовательских файлов: $count." else "Пользовательских файлов нет."
+        _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
+        _statusToast.value = if (count > 0) "Удалено пользовательских JSON файлов: $count." else "Пользовательских файлов нет."
         refreshSnapshot()
     }
 
@@ -464,6 +574,7 @@ class GameViewModel(
         if (imported.isSuccess) {
             _activeScene.value = null
             _openSmsThreadId.value = null
+            _settingsOpen.value = false
             _statusToast.value = "Сохранение успешно загружено."
         } else {
             _statusToast.value = "Повреждённый или неверный файл сохранения: ${imported.exceptionOrNull()?.localizedMessage ?: "ошибка JSON"}."
@@ -505,10 +616,13 @@ class GameViewModel(
                 }
             }
             is ActiveSceneUi.SpecialEventScene -> {
+                val activeBeats = current.currentNode?.beats ?: current.event.beats
                 if (current.resolvedBeat != null) {
                     _activeScene.value = null
-                } else if (current.beatIndex + 1 < current.event.beats.size) {
+                } else if (current.beatIndex + 1 < activeBeats.size) {
                     _activeScene.value = current.copy(beatIndex = current.beatIndex + 1)
+                } else if (current.currentNode?.isEnding() == true) {
+                    _activeScene.value = null
                 }
             }
         }
@@ -581,14 +695,27 @@ class GameViewModel(
     fun chooseSpecialEventOption(choice: SpecialEventChoiceDef) {
         val current = _activeScene.value as? ActiveSceneUi.SpecialEventScene ?: return
         val outcome = gameRepository.applySpecialEventChoice(current.event, choice)
-        val banner = if (choice.check != null) {
-            if (outcome.checkPassed) "Проверка пройдена." else "Не повезло — ситуация пошла хуже."
+        val checkBanner = if (outcome.checkExecuted) {
+            if (outcome.checkPassed) "Проверка пройдена." else "Проверка провалена — ситуация обостряется."
         } else null
-        if (outcome.followUpBeat != null) {
+
+        if (outcome.nextNode != null) {
+            _activeScene.value = current.copy(
+                currentNode = outcome.nextNode,
+                beatIndex = 0,
+                resolvedBeat = null,
+                statSummary = outcome.statSummary.ifBlank { null },
+                checkBanner = checkBanner,
+                endingType = outcome.endingType,
+                endingSummary = outcome.endingSummary
+            )
+        } else if (outcome.followUpBeat != null) {
             _activeScene.value = current.copy(
                 resolvedBeat = outcome.followUpBeat,
                 statSummary = outcome.statSummary.ifBlank { null },
-                checkBanner = banner
+                checkBanner = checkBanner,
+                endingType = outcome.endingType,
+                endingSummary = outcome.endingSummary
             )
         } else {
             _activeScene.value = null
@@ -665,6 +792,27 @@ class GameViewModel(
         refreshSnapshot()
     }
 
+    fun setHideBuiltInEvents(enabled: Boolean) {
+        gameRepository.updateHideBuiltInEvents(enabled)
+        _statusToast.value = if (enabled) {
+            "Встроенные ивенты скрыты — активны только пользовательские."
+        } else {
+            "Встроенные ивенты снова включены."
+        }
+        refreshSnapshot()
+    }
+
+    fun setHideBuiltInSms(enabled: Boolean) {
+        gameRepository.updateHideBuiltInSms(enabled)
+        refreshSnapshot()
+    }
+
+    fun setHideBuiltInThoughts(enabled: Boolean) {
+        gameRepository.updateHideBuiltInThoughts(enabled)
+        _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
+        refreshSnapshot()
+    }
+
     // --- Debug actions ---
     fun debugShiftHours(hours: Int) {
         gameRepository.debugShiftHours(hours)
@@ -691,8 +839,18 @@ class GameViewModel(
     }
 
     fun debugTriggerSpecialEvent(kind: String) {
-        gameRepository.debugTriggerSpecialEvent(kind)
-        _statusToast.value = if (kind == "RIVAL") "Событие Воллера поставлено в очередь" else "Проблемный ивент поставлен в очередь"
+        val before = gameRepository.state.value.pendingSpecialEventId
+        val after = gameRepository.debugTriggerSpecialEvent(kind)
+        if (after.pendingSpecialEventId == null || (after.pendingSpecialEventId == before && before == null)) {
+            _statusToast.value = "Нет доступных ивентов типа $kind (проверь флаг «Скрыть встроенные»)."
+        } else {
+            _statusToast.value = when (kind) {
+                "RIVAL" -> "Событие Воллера поставлено в очередь"
+                "DREAM" -> "Дурной сон поставлен в очередь"
+                "WEEKLY_DOMESTIC" -> "Недельная бытовая проблема поставлена в очередь"
+                else -> "Проблемный ивент поставлен в очередь"
+            }
+        }
         refreshSnapshot()
     }
 
@@ -732,7 +890,6 @@ class GameViewModelFactory(private val container: AppContainer) : ViewModelProvi
             gameRepository = container.gameRepository,
             contentRepository = container.contentRepository,
             customContentManager = container.customContentManager,
-            assetResolver = container.assetResolver,
             visualStateResolver = container.visualStateResolver,
             clock = container.clockProvider
         ) as T

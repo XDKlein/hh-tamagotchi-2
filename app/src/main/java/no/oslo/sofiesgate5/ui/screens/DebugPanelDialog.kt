@@ -75,13 +75,13 @@ fun DebugPanelDialog(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     OutlinedButton(
                         onClick = { onTriggerSpecialEvent("RIVAL") },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Ивент Воллера", color = NoirCrimson, style = MaterialTheme.typography.labelSmall)
+                        Text("Воллер", color = NoirCrimson, style = MaterialTheme.typography.labelSmall)
                     }
                     OutlinedButton(
                         onClick = { onTriggerSpecialEvent("PROBLEM") },
@@ -89,6 +89,18 @@ fun DebugPanelDialog(
                     ) {
                         Text("Проблема", color = NoirAmber, style = MaterialTheme.typography.labelSmall)
                     }
+                    OutlinedButton(
+                        onClick = { onTriggerSpecialEvent("DREAM") },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Сон", color = NoirTextPrimary, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                OutlinedButton(
+                    onClick = { onTriggerSpecialEvent("WEEKLY_DOMESTIC") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Недельная бытовая проблема", color = NoirAmber)
                 }
                 OutlinedButton(onClick = onSendTestSms, modifier = Modifier.fillMaxWidth()) {
                     Text("Вызвать тестовое SMS", color = NoirTextPrimary)

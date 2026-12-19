@@ -21,6 +21,7 @@ data class GameState(
     val isSmoking: Boolean = false,
     val isSleeping: Boolean = false,
     val sleepStartedAtMillis: Long = 0L,
+    val wokeUpFromSleepAtMillis: Long = 0L,
 
     val workLeaveDateIso: String? = null,
     val overtimeWorkedDateIso: String? = null,
@@ -52,6 +53,7 @@ data class GameState(
     val pendingSpecialEventId: String? = null,
     val firedSpecialEventIds: Map<String, Long> = emptyMap(),
     val lastAutonomousEventMillis: Long = 0L,
+    val lastWeeklyDomesticWeekKey: String? = null,
 
     val pendingCrisisId: String? = null,
     val pendingRehabCheckpointId: String? = null,
@@ -150,10 +152,15 @@ data class ActiveCaseState(
     val pendingNodeEntry: Boolean = false,
     val overtimeApprovedDateIso: String? = null,
     val overtimeDeclinedDateIso: String? = null,
+    val overtimeApprovedForNodeId: String? = null,
+    val overtimeDeclinedForNodeId: String? = null,
     val overtimePromptPending: Boolean = false,
     val timerFrozen: Boolean = false,
     val notifiedReadyNodeId: String? = null
-)
+) {
+    fun isOvertimeApprovedForCurrentStep(): Boolean =
+        pendingNodeEntry && remainingWorkMillis > 0L && overtimeApprovedForNodeId == currentNodeId
+}
 
 @Serializable
 data class DiscoveredClue(
@@ -208,5 +215,8 @@ data class UserSettings(
     val idleBreathingEnabled: Boolean = true,
     val quietHoursEnabled: Boolean = true,
     val quietStartHour: Int = 23,
-    val quietEndHour: Int = 7
+    val quietEndHour: Int = 7,
+    val hideBuiltInEvents: Boolean = false,
+    val hideBuiltInSms: Boolean = false,
+    val hideBuiltInThoughts: Boolean = false
 )

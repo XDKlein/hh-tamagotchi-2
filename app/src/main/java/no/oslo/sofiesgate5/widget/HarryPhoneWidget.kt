@@ -93,7 +93,12 @@ class HarryPhoneWidget : GlanceAppWidget() {
             }
             !state.pendingSpecialEventId.isNullOrBlank() -> {
                 val ev = container.gameRepository.getPendingSpecialEvent(state)
-                val prefix = if (ev?.kind.equals("RIVAL", true)) "! ВОЛЛЕР" else "!"
+                val prefix = when (ev?.kind?.uppercase()) {
+                    "RIVAL" -> "! ВОЛЛЕР"
+                    "DREAM" -> "! СОН:"
+                    "WEEKLY_DOMESTIC" -> "! БЫТ:"
+                    else -> "!"
+                }
                 NokiaAlertStrip(
                     text = "$prefix ${ev?.title ?: "Срочное событие"}",
                     deepLinkUri = "sofiesgate://special_event",
@@ -129,6 +134,11 @@ class HarryPhoneWidget : GlanceAppWidget() {
                 } else if (state.activeCase.pendingNodeEntry && waitMin <= 0L) {
                     val stage = caseDef.nodes.firstOrNull { it.id == state.activeCase.currentNodeId }?.stageTitle ?: "Этап"
                     "Дело: готов «$stage»"
+                } else if (waitMin > 0L && state.activeCase.isOvertimeApprovedForCurrentStep()) {
+                    val h = waitMin / 60
+                    val m = waitMin % 60
+                    val t = if (h > 0 && m > 0) "${h}ч ${m}м" else if (h > 0) "${h}ч" else "${m}м"
+                    "Сверхурочно: $t"
                 } else if (waitMin > 0L && state.activeCase.overtimePromptPending) {
                     "Дело: остаться сверхурочно?"
                 } else if (waitMin > 0L && state.activeCase.timerFrozen) {

@@ -162,10 +162,10 @@ fun CaseFolderScreen(
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val header = if (snapshot.caseTimerFrozen) {
-                                    "ТАЙМЕР ЗАМОРОЖЕН (${GameViewModel.formatMinutes(waitMin)})"
-                                } else {
-                                    "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                val header = when {
+                                    snapshot.caseOvertimeActive -> "СВЕРХУРОЧНАЯ СМЕНА • ОСТАЛОСЬ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                    snapshot.caseTimerFrozen -> "ТАЙМЕР ЗАМОРОЖЕН (${GameViewModel.formatMinutes(waitMin)})"
+                                    else -> "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
                                 }
                                 Text(header, style = MaterialTheme.typography.labelSmall, color = NoirAmber)
                                 if (snapshot.caseWaitingReason.isNotBlank()) {
@@ -175,7 +175,20 @@ fun CaseFolderScreen(
                                         color = NoirTextSecondary
                                     )
                                 }
-                                if (snapshot.caseTimerFrozen) {
+                                if (snapshot.caseOvertimeActive) {
+                                    Text(
+                                        text = "Таймер идёт прямо сейчас (повышенный расход Бодрости и рост Стресса). Можно прервать и уйти домой.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NoirSage
+                                    )
+                                    OutlinedButton(
+                                        onClick = onDeclineOvertime,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Прервать сверхурочную и уйти домой", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                                    }
+                                } else if (snapshot.caseTimerFrozen && !state.isSleeping) {
                                     Text(
                                         text = "Рабочий день окончен. Таймер продолжит идти в 09:00 следующего рабочего дня, либо останься сверхурочно (Бодрость -10, Стресс +12, Ивана -6).",
                                         style = MaterialTheme.typography.bodySmall,

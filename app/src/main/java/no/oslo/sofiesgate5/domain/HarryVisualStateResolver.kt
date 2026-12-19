@@ -31,6 +31,7 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
         val dayType = dt.dayOfWeek.toDayType()
         val todayIso = dt.toLocalDate().toString()
         val onDuty = dayType == DayType.WEEKDAY && window == TimeWindow.WORK && state.workLeaveDateIso != todayIso
+        val workingOvertime = state.activeCase?.isOvertimeApprovedForCurrentStep() == true && !onDuty
 
         if (state.alcoholStage == AlcoholStage.REHAB) {
             return HarryVisualState(
@@ -85,7 +86,7 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
             else -> VisualSeverity.CALM
         }
 
-        return if (onDuty) {
+        return if (onDuty || workingOvertime) {
             HarryVisualState(
                 backgroundDay = "bg_office_day",
                 backgroundNight = "bg_office_night",
@@ -95,6 +96,7 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                 locationShort = "Участок",
                 statusShort = when {
                     state.alcoholStage == AlcoholStage.DRINKING -> "На грани срыва"
+                    workingOvertime -> "Сверхурочно"
                     state.activeCase != null -> "Разбирает улики"
                     state.isSmoking -> "Курит у окна"
                     else -> "На смене"
