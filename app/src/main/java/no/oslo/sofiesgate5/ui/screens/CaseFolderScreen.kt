@@ -4,11 +4,14 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,10 +27,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import no.oslo.sofiesgate5.R
 import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
@@ -51,8 +57,7 @@ fun CaseFolderScreen(
     onApproveOvertime: () -> Unit,
     onDeclineOvertime: () -> Unit,
     onImportCaseJson: (Uri) -> Unit,
-    onLaunchDlcJustice: () -> Unit,
-    onRestartDlcJustice: () -> Unit,
+    onDlcComingSoonClick: () -> Unit,
     onReturnToMainCampaign: () -> Unit,
     formatTime: (Long) -> String
 ) {
@@ -102,60 +107,55 @@ fun CaseFolderScreen(
             }
         }
 
-        // DLC Justice launch / status card
+        // DLC «Справедливость» — плашка «Скоро» с иконкой кулака
         item {
             if (!isDlc) {
-                val meta = snapshot.campaignMeta
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E191C))
-                        .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .background(Color(0xFF1A1B20))
+                        .border(1.dp, NoirBorder, RoundedCornerShape(12.dp))
+                        .clickable { onDlcComingSoonClick() }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("СПЕЦИАЛЬНАЯ ГЛАВА • DLC", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
-                        if (meta.dlcJusticeCompleted) {
-                            Text("ПРОЙДЕНО", style = MaterialTheme.typography.labelSmall, color = NoirSage)
-                        }
-                    }
-                    Text("Справедливость", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Отдельное линейное расследование о гибели бывшего мужа Иваны. Основная игра ставится на паузу.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NoirTextSecondary
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_dlc_fist),
+                        contentDescription = "Справедливость",
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF121417))
+                            .border(1.dp, NoirAmber.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .padding(6.dp)
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Button(
-                            onClick = onLaunchDlcJustice,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            val label = when {
-                                meta.dlcJusticeCompleted -> "Открыть DLC"
-                                meta.dlcJusticeStarted -> "Продолжить DLC"
-                                else -> "Начать «Справедливость»"
-                            }
-                            Text(label, color = NoirGraphite)
-                        }
-                        if (meta.dlcJusticeStarted || meta.dlcJusticeCompleted) {
-                            OutlinedButton(
-                                onClick = onRestartDlcJustice,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Заново", color = NoirTextPrimary)
-                            }
-                        }
+                        Text(
+                            text = "DLC",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NoirTextSecondary
+                        )
+                        Text(
+                            text = "Справедливость",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NoirTextPrimary
+                        )
                     }
+                    Text(
+                        text = "СКОРО",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF262016))
+                            .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
                 }
             } else {
                 OutlinedButton(

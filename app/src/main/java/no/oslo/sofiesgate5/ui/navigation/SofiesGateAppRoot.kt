@@ -137,8 +137,6 @@ fun SofiesGateAppRoot(
                         onToggleHideBuiltInThoughts = { viewModel.setHideBuiltInThoughts(it) },
                         onImportCustomJson = { uri, kind, mode -> viewModel.importCustomJson(uri, kind, mode) },
                         onSaveCustomEventJson = { raw -> viewModel.saveCustomEventJsonText(raw) },
-                        onLaunchDlcJustice = { viewModel.switchCampaign(CampaignMode.DLC_JUSTICE) },
-                        onRestartDlcJustice = { viewModel.restartDlcJustice() },
                         onAddCustomThought = { text, mood -> viewModel.addCustomThought(text, mood) },
                         onDeleteCustomThought = { id -> viewModel.deleteCustomThought(id) },
                         onClearCustomContent = { viewModel.clearCustomContent() },
@@ -234,8 +232,7 @@ fun SofiesGateAppRoot(
                                 onApproveOvertime = { viewModel.approveOvertime() },
                                 onDeclineOvertime = { viewModel.declineOvertime() },
                                 onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
-                                onLaunchDlcJustice = { viewModel.switchCampaign(CampaignMode.DLC_JUSTICE) },
-                                onRestartDlcJustice = { viewModel.restartDlcJustice() },
+                                onDlcComingSoonClick = { viewModel.notifyDlcComingSoon() },
                                 onReturnToMainCampaign = { viewModel.switchCampaign(CampaignMode.MAIN) },
                                 formatTime = { viewModel.formatTimestamp(it) }
                             )

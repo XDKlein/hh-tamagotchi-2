@@ -254,6 +254,11 @@ class GameViewModel(
         refreshSnapshot()
     }
 
+    fun notifyDlcComingSoon() {
+        _statusToast.value = "DLC «Справедливость» — скоро."
+        refreshSnapshot()
+    }
+
     fun restartDlcJustice() {
         _activeScene.value = null
         _openSmsThreadId.value = null

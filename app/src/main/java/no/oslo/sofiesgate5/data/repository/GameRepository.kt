@@ -48,10 +48,21 @@ class GameRepository(
     private val crisisAndRehabEngine: CrisisAndRehabEngine,
     private val specialEventsEngine: SpecialEventsEngine
 ) {
-    private val _campaignMeta = MutableStateFlow(store.loadMeta())
+    private val _campaignMeta = MutableStateFlow(sanitizeInitialMeta(store.loadMeta()))
     val campaignMeta: StateFlow<CampaignMeta> = _campaignMeta.asStateFlow()
 
     val activeMode: CampaignMode get() = _campaignMeta.value.activeCampaign
+
+    private fun sanitizeInitialMeta(meta: CampaignMeta): CampaignMeta {
+        if (meta.activeCampaign == CampaignMode.DLC_JUSTICE &&
+            contentRepository.getBundle(CampaignMode.DLC_JUSTICE).cases.isEmpty()
+        ) {
+            val fixed = meta.copy(activeCampaign = CampaignMode.MAIN)
+            store.saveMeta(fixed)
+            return fixed
+        }
+        return meta
+    }
 
     private val _state = MutableStateFlow(loadOrCreateInitial(activeMode))
     val state: StateFlow<GameState> = _state.asStateFlow()
@@ -84,6 +95,11 @@ class GameRepository(
     fun switchCampaign(targetMode: CampaignMode): GameState {
         val currentMode = activeMode
         if (currentMode == targetMode) return syncRealTime()
+        if (targetMode == CampaignMode.DLC_JUSTICE &&
+            contentRepository.getBundle(CampaignMode.DLC_JUSTICE).cases.isEmpty()
+        ) {
+            return syncRealTime()
+        }
 
         // Freeze current campaign timestamp cleanly before switching
         val currentSynced = syncRealTime()
