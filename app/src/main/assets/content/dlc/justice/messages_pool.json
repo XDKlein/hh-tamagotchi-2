@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "contentType": "messages_pool",
+  "packId": "dlc_justice_sms_v1",
+  "packTitle": "SMS дополнения «Справедливость»",
+  "messages": [
+    {
+      "id": "dlc_msg_ivana_start",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "category": "ROUTINE",
+      "priority": 90,
+      "repeatable": false,
+      "cooldownHours": 0,
+      "triggers": {
+        "minHour": 7,
+        "maxHour": 23,
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY",
+              "WEEKEND"
+            ],
+            "timeWindows": [
+              "MORNING",
+              "WORK",
+              "EVENING",
+              "NIGHT"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ]
+      },
+      "text": "Филипп ничего не понимает до конца, он просто боится. Пожалуйста, найди их до того, как они решат вернуться.",
+      "ignoreTimeoutMinutes": 75,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -7,
+          "stress": 6
+        },
+        "logText": "Харри не ответил на тревожное SMS Иваны."
+      },
+      "replies": [
+        {
+          "id": "dlc_r1",
+          "text": "Найду. Никто к вам не подойдёт.",
+          "followUpText": "Я верю тебе, Харри.",
+          "effects": {
+            "ivana": 6,
+            "stress": -4
+          },
+          "logText": "Харри успокоил Ивану."
+        },
+        {
+          "id": "dlc_r2",
+          "text": "Не пиши мне сейчас, я за рулём.",
+          "followUpText": "Поняла.",
+          "effects": {
+            "ivana": -6,
+            "stress": 4
+          },
+          "logText": "Харри резко оборвал Ивану."
+        }
+      ]
+    }
+  ]
+}

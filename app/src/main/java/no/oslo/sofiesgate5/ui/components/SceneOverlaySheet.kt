@@ -23,10 +23,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
@@ -53,6 +59,7 @@ fun SceneOverlaySheet(
     scene: ActiveSceneUi,
     discoveredClueIds: Set<String>,
     isNightVisual: Boolean,
+    isBingeGlitchActive: Boolean,
     idleBreathingEnabled: Boolean,
     assetResolver: AssetResolver,
     onAdvanceBeat: () -> Unit,
@@ -63,6 +70,12 @@ fun SceneOverlaySheet(
     onChooseSpecialEvent: (SpecialEventChoiceDef) -> Unit,
     onClose: () -> Unit
 ) {
+    val density = LocalDensity.current
+    var dialoguePanelHeightPx by remember { mutableIntStateOf(0) }
+    val spriteBottomPaddingDp = with(density) {
+        (dialoguePanelHeightPx.toDp() - 42.dp).coerceAtLeast(0.dp)
+    }
+
     val display = when (scene) {
         is ActiveSceneUi.Microscene -> {
             val beat = scene.resolvedBeat
@@ -74,8 +87,8 @@ fun SceneOverlaySheet(
         is ActiveSceneUi.CaseScene -> {
             if (scene.pendingWaitMinutes > 0) {
                 val waitFormatted = GameViewModel.formatMinutes(scene.pendingWaitMinutes.toLong())
-                val stagePart = if (scene.pendingNextStageTitle.isNotBlank()) " («${scene.pendingNextStageTitle}»)" else ""
-                val frozenPart = if (scene.timerFrozen) " (таймер заморожен вне рабочего дня — можно остаться сверхурочно или подождать 09:00)" else ""
+                val stagePart = if (scene.pendingNextStageTitle.isNotBlank()) " «${scene.pendingNextStageTitle}»" else ""
+                val frozenPart = if (scene.timerFrozen) " — таймер на паузе вне рабочего дня" else ""
                 val debriefText = buildString {
                     append(scene.pendingWaitingReason.ifBlank { "Расследование требует времени." })
                     append("\n\nСледующий этап")
@@ -89,7 +102,7 @@ fun SceneOverlaySheet(
                 SceneDisplayData(
                     bgDay = scene.node.background,
                     bgNight = scene.node.backgroundNight,
-                    titleBadge = "${scene.caseDef.title} • Ожидание ($waitFormatted)",
+                    titleBadge = "${scene.caseDef.title} • $waitFormatted",
                     beat = beat,
                     hasMoreBeats = false,
                     statSummary = scene.statSummary,
@@ -155,6 +168,7 @@ fun SceneOverlaySheet(
     val speakerMeta = resolveSpeakerDisplay(display.beat, caseDef)
     val isUrgentBadge = scene is ActiveSceneUi.CrisisScene ||
         (scene is ActiveSceneUi.SpecialEventScene && scene.event.kind.uppercase() in setOf("RIVAL", "PROBLEM"))
+    val glitchOn = isBingeGlitchActive || scene is ActiveSceneUi.CrisisScene
 
     Box(modifier = Modifier.fillMaxSize().background(NoirGraphite)) {
         NoirBackground(
@@ -164,20 +178,24 @@ fun SceneOverlaySheet(
             isNight = isNightVisual
         )
 
+        // Character sprite dynamically tucked behind the measured bottom panel — NEVER floating!
         LiveCharacterSprite(
             assetResolver = assetResolver,
             spec = SpriteDisplaySpec(
                 speakerId = display.beat.speakerId,
                 emotion = display.beat.emotion,
                 npcSilhouette = speakerMeta.silhouette,
-                isSmoking = display.beat.speakerId.equals("harry", true) && display.beat.emotion.equals("smoking", true)
+                isSmoking = display.beat.speakerId.equals("harry", true) && display.beat.emotion.equals("smoking", true),
+                isGlitching = glitchOn && display.beat.speakerId.equals("harry", true)
             ),
             idleBreathingEnabled = idleBreathingEnabled,
-            spriteHeight = 400.dp,
+            spriteHeight = 440.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 175.dp)
+                .padding(bottom = spriteBottomPaddingDp)
         )
+
+        BingeGlitchOverlay(enabled = glitchOn)
 
         Row(
             modifier = Modifier
@@ -217,14 +235,14 @@ fun SceneOverlaySheet(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Color(0xEB121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .onSizeChanged { dialoguePanelHeightPx = it.height }
+                .background(Color(0xF0121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                 .border(1.dp, NoirBorder, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Explicit Victory / Partial / Defeat ending header for branching events
             if (scene is ActiveSceneUi.SpecialEventScene && !scene.endingType.isNullOrBlank()) {
                 val (endTitle, endColor, endBg) = when (scene.endingType.uppercase()) {
                     "VICTORY" -> Triple("ПОЛНАЯ ПОБЕДА", NoirSage, Color(0xFF17261E))
@@ -286,7 +304,7 @@ fun SceneOverlaySheet(
 
             if (!display.statSummary.isNullOrBlank()) {
                 Text(
-                    text = "Итог: ${display.statSummary}",
+                    text = display.statSummary,
                     style = MaterialTheme.typography.labelSmall,
                     color = NoirSage,
                     modifier = Modifier
@@ -432,14 +450,14 @@ fun SceneOverlaySheet(
                                     if (!enabled) {
                                         val clueName = scene.caseDef.clueCatalog.firstOrNull { it.id == missingReq.first() }?.title ?: missingReq.first()
                                         Text(
-                                            text = "Требуется улика: $clueName (проверь SMS / папку дела)",
+                                            text = "Требуется улика: $clueName",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = NoirCrimson
                                         )
                                     } else if (matchedBonus != null) {
                                         val clueName = scene.caseDef.clueCatalog.firstOrNull { it.id == matchedBonus }?.title ?: matchedBonus
                                         Text(
-                                            text = "Улика: $clueName ✓ (+25 к проверке)",
+                                            text = "Улика: $clueName ✓",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = NoirSage
                                         )
@@ -482,6 +500,7 @@ private fun resolveSpeakerDisplay(beat: DialogueBeat, caseDef: CaseDefinition?):
             "philip" -> "Филипп"
             "ellen" -> "Эллен"
             "waaler" -> "Том Воллер"
+            "anders" -> "Андерс"
             "npc_official" -> "Полиция Осло"
             "npc_female" -> "Свидетельница"
             "npc_male" -> "Свидетель"
@@ -494,7 +513,8 @@ private fun resolveSpeakerDisplay(beat: DialogueBeat, caseDef: CaseDefinition?):
             "ivana" -> "Психолог, Барнехус"
             "philip" -> "12 лет"
             "ellen" -> "Напарница"
-            "waaler" -> "Инспектор (соперник)"
+            "waaler" -> "Инспектор"
+            "anders" -> "Бывший муж Иваны"
             else -> ""
         }
     val silhouette = npc?.silhouette ?: if (id == "ellen") "npc_female" else null

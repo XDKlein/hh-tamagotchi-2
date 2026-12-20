@@ -13,7 +13,7 @@ data class ResolvedAsset(
 
 class AssetResolver(private val context: Context) {
 
-    private val portraitCharacters = setOf("harry", "ivana", "philip", "waaler")
+    private val knownPortraitCharacters = setOf("harry", "ivana", "philip", "waaler", "anders")
     private val validSilhouettes = setOf("npc_female", "npc_official", "npc_male", "npc_unknown")
 
     private fun sanitizeName(rawName: String?): String {
@@ -58,24 +58,38 @@ class AssetResolver(private val context: Context) {
         val id = sanitizeName(speakerId)
         val emo = sanitizeName(emotion).ifBlank { "normal" }
 
-        if (id == "ellen") {
-            return resolveDirectSilhouette("npc_female")
-        }
         if (id in validSilhouettes) {
             return resolveDirectSilhouette(id)
         }
-        if (id in portraitCharacters) {
-            val targetName = "${id}_$emo"
-            val targetId = findDrawableId(targetName)
-            if (targetId != 0) {
-                return ResolvedAsset(targetName, targetName, targetId)
-            }
-            val normalName = "${id}_normal"
-            val normalId = findDrawableId(normalName)
+        if (id == "ellen") {
+            return resolveDirectSilhouette("npc_female")
+        }
+
+        // Universal lookup: ANY character (including new DLC characters) can have <id>_<emotion>.png or <id>_normal.png!
+        val targetName = "${id}_$emo"
+        val targetId = findDrawableId(targetName)
+        if (targetId != 0) {
+            return ResolvedAsset(targetName, targetName, targetId)
+        }
+        val normalName = "${id}_normal"
+        val normalId = findDrawableId(normalName)
+        if (normalId != 0) {
+            return ResolvedAsset(targetName, normalName, normalId)
+        }
+
+        // Direct single-file sprite name (e.g. anders.png)
+        val directId = findDrawableId(id)
+        if (directId != 0) {
+            return ResolvedAsset(id, id, directId)
+        }
+
+        // If it's a named portrait character without uploaded PNG yet -> procedural portrait placeholder
+        if (id in knownPortraitCharacters || npcSilhouette.isNullOrBlank()) {
+            val placeholderName = if (id == "waaler") "waaler_normal" else targetName
             return ResolvedAsset(
-                requestedName = if (id == "waaler") "waaler_normal" else targetName,
-                resolvedName = if (normalId != 0) normalName else if (id == "waaler") "waaler_normal" else targetName,
-                drawableResId = normalId
+                requestedName = placeholderName,
+                resolvedName = placeholderName,
+                drawableResId = 0
             )
         }
 

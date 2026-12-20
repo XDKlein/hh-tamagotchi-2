@@ -24,7 +24,7 @@ class SimulationSyncWorker(
 
         // 1. New binge crisis ready
         if (!newState.pendingCrisisId.isNullOrBlank() && newState.pendingCrisisId != prevState.pendingCrisisId) {
-            val crisisTitle = container.contentRepository.getBundle().dailyEvents.crisisChains
+            val crisisTitle = container.contentRepository.getBundle(container.gameRepository.activeMode).dailyEvents.crisisChains
                 .firstOrNull { it.id == newState.pendingCrisisId }?.title ?: "Кризисная ситуация"
             container.notificationHelper.postSilentVibrateNotification(
                 state = newState,
@@ -114,7 +114,7 @@ class SimulationSyncWorker(
             container.gameRepository.remainingCaseWaitMinutes(newState) <= 0L &&
             activeCase.notifiedReadyNodeId != activeCase.currentNodeId
         ) {
-            val caseDef = container.contentRepository.findCaseById(activeCase.caseId)
+            val caseDef = container.contentRepository.findCaseById(activeCase.caseId, container.gameRepository.activeMode)
             val stageTitle = caseDef?.nodes?.firstOrNull { it.id == activeCase.currentNodeId }?.stageTitle ?: "Новый этап"
             container.gameRepository.markCaseStepReadyNotified(activeCase.currentNodeId)
             container.notificationHelper.postSilentVibrateNotification(

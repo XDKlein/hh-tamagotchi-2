@@ -73,7 +73,7 @@ class HarryPhoneWidget : GlanceAppWidget() {
 
         val alertStrip: NokiaAlertStrip = when {
             state.alcoholStage == AlcoholStage.BINGE && !state.pendingCrisisId.isNullOrBlank() -> {
-                val crisisTitle = container.contentRepository.getBundle().dailyEvents.crisisChains
+                val crisisTitle = container.contentRepository.getBundle(container.gameRepository.activeMode).dailyEvents.crisisChains
                     .firstOrNull { it.id == state.pendingCrisisId }?.title ?: "Кризисная ситуация"
                 NokiaAlertStrip(
                     text = "! $crisisTitle",
@@ -127,7 +127,7 @@ class HarryPhoneWidget : GlanceAppWidget() {
             state.activeCase != null &&
                 state.alcoholStage != AlcoholStage.BINGE &&
                 state.alcoholStage != AlcoholStage.REHAB -> {
-                val caseDef = container.contentRepository.findCaseById(state.activeCase.caseId)
+                val caseDef = container.contentRepository.findCaseById(state.activeCase.caseId, container.gameRepository.activeMode)
                 val waitMin = container.gameRepository.remainingCaseWaitMinutes(state)
                 val line = if (caseDef == null) {
                     "Нет новых сообщений"
@@ -190,6 +190,7 @@ class HarryPhoneWidget : GlanceAppWidget() {
             GlanceTheme {
                 Nokia1110WidgetContent(
                     context = context,
+                    isDlcMode = container.gameRepository.activeMode == no.oslo.sofiesgate5.data.model.CampaignMode.DLC_JUSTICE,
                     locationTitle = visual.locationShort.uppercase(),
                     statusSubtitle = visual.statusShort,
                     isCriticalLocation = isCriticalLocation,
@@ -207,6 +208,7 @@ class HarryPhoneWidget : GlanceAppWidget() {
 @Composable
 private fun Nokia1110WidgetContent(
     context: Context,
+    isDlcMode: Boolean,
     locationTitle: String,
     statusSubtitle: String,
     isCriticalLocation: Boolean,
@@ -253,7 +255,7 @@ private fun Nokia1110WidgetContent(
         ) {
             // Subtle top faceplate label (where "NOKIA" sits)
             Text(
-                text = "SOFIES GATE 5",
+                text = if (isDlcMode) "DLC: СПРАВЕДЛИВОСТЬ" else "SOFIES GATE 5",
                 style = TextStyle(
                     color = faceplateBrandText,
                     fontSize = 8.sp,

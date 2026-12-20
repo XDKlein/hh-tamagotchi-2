@@ -52,10 +52,13 @@ class CustomContentManager(private val context: Context) {
         prettyPrint = true
     }
 
-    private val customRoot = File(context.filesDir, "custom_content").apply { mkdirs() }
+    private fun rootFor(mode: no.oslo.sofiesgate5.data.model.CampaignMode): File =
+        File(context.filesDir, mode.customSubDir).apply { mkdirs() }
 
-    private fun dirFor(kind: CustomContentKind): File =
-        File(customRoot, kind.subDirName).apply { mkdirs() }
+    private fun dirFor(
+        kind: CustomContentKind,
+        mode: no.oslo.sofiesgate5.data.model.CampaignMode = no.oslo.sofiesgate5.data.model.CampaignMode.MAIN
+    ): File = File(rootFor(mode), kind.subDirName).apply { mkdirs() }
 
     private fun userThoughtsFile(): File = File(dirFor(CustomContentKind.THOUGHTS), USER_THOUGHTS_FILENAME)
 
@@ -138,17 +141,31 @@ class CustomContentManager(private val context: Context) {
             .orEmpty()
             .sortedBy { it.name }
 
+    fun listJsonFiles(kind: CustomContentKind, mode: no.oslo.sofiesgate5.data.model.CampaignMode): List<File> =
+        dirFor(kind, mode).listFiles { f -> f.isFile && f.extension.equals("json", ignoreCase = true) }
+            .orEmpty()
+            .sortedBy { it.name }
+
+    fun getDlcCustomFilesCount(mode: no.oslo.sofiesgate5.data.model.CampaignMode = no.oslo.sofiesgate5.data.model.CampaignMode.DLC_JUSTICE): Int =
+        CustomContentKind.entries.sumOf { listJsonFiles(it, mode).size }
+
     fun clearAllCustomContent(): Int {
         var removed = 0
-        for (kind in CustomContentKind.entries) {
-            listJsonFiles(kind).forEach { file ->
-                if (file.delete()) removed++
+        for (mode in no.oslo.sofiesgate5.data.model.CampaignMode.entries) {
+            for (kind in CustomContentKind.entries) {
+                listJsonFiles(kind, mode).forEach { file ->
+                    if (file.delete()) removed++
+                }
             }
         }
         return removed
     }
 
-    fun importRawJsonText(raw: String, expectedKind: CustomContentKind): CustomImportReport {
+    fun importRawJsonText(
+        raw: String,
+        expectedKind: CustomContentKind,
+        mode: no.oslo.sofiesgate5.data.model.CampaignMode = no.oslo.sofiesgate5.data.model.CampaignMode.MAIN
+    ): CustomImportReport {
         if (raw.isBlank()) {
             return CustomImportReport(false, "Текст JSON пуст.")
         }
@@ -171,14 +188,18 @@ class CustomContentManager(private val context: Context) {
         }
 
         return when (expectedKind) {
-            CustomContentKind.CASE -> validateAndStoreCase(raw)
-            CustomContentKind.DAILY_EVENTS -> validateAndStoreDailyEvents(raw)
-            CustomContentKind.MESSAGES_POOL -> validateAndStoreMessagesPool(raw)
-            CustomContentKind.THOUGHTS -> validateAndStoreThoughtsPack(raw)
+            CustomContentKind.CASE -> validateAndStoreCase(raw, mode)
+            CustomContentKind.DAILY_EVENTS -> validateAndStoreDailyEvents(raw, mode)
+            CustomContentKind.MESSAGES_POOL -> validateAndStoreMessagesPool(raw, mode)
+            CustomContentKind.THOUGHTS -> validateAndStoreThoughtsPack(raw, mode)
         }
     }
 
-    fun importFromUri(uri: Uri, expectedKind: CustomContentKind): CustomImportReport {
+    fun importFromUri(
+        uri: Uri,
+        expectedKind: CustomContentKind,
+        mode: no.oslo.sofiesgate5.data.model.CampaignMode = no.oslo.sofiesgate5.data.model.CampaignMode.MAIN
+    ): CustomImportReport {
         val raw = runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
         }.getOrElse { err ->
@@ -187,10 +208,10 @@ class CustomContentManager(private val context: Context) {
         if (raw.isNullOrBlank()) {
             return CustomImportReport(false, "Выбранный файл пуст.")
         }
-        return importRawJsonText(raw, expectedKind)
+        return importRawJsonText(raw, expectedKind, mode)
     }
 
-    private fun validateAndStoreCase(raw: String): CustomImportReport {
+    private fun validateAndStoreCase(raw: String, mode: no.oslo.sofiesgate5.data.model.CampaignMode): CustomImportReport {
         val parsed = runCatching { json.decodeFromString<CaseDefinition>(raw) }.getOrElse { err ->
             return CustomImportReport(false, "Ошибка схемы дела: ${err.localizedMessage ?: "проверьте поля JSON"}.")
         }
@@ -221,7 +242,7 @@ class CustomContentManager(private val context: Context) {
             }
         }
 
-        val savedFile = writeAtomically(CustomContentKind.CASE, parsed.id, raw)
+        val savedFile = writeAtomically(CustomContentKind.CASE, parsed.id, raw, mode)
             ?: return CustomImportReport(false, "Не удалось сохранить файл во внутреннее хранилище.")
         return CustomImportReport(
             success = true,
@@ -258,7 +279,7 @@ class CustomContentManager(private val context: Context) {
         return null
     }
 
-    private fun validateAndStoreDailyEvents(raw: String): CustomImportReport {
+    private fun validateAndStoreDailyEvents(raw: String, mode: no.oslo.sofiesgate5.data.model.CampaignMode): CustomImportReport {
         val parsed = runCatching { json.decodeFromString<DailyEventsPack>(raw) }.getOrElse { err ->
             return CustomImportReport(false, "Ошибка схемы событий: ${err.localizedMessage ?: "проверьте поля JSON"}.")
         }
@@ -277,7 +298,7 @@ class CustomContentManager(private val context: Context) {
             return CustomImportReport(false, "Пак пуст — добавьте specialEvents, weeklyDomesticEvents или microscenes.")
         }
 
-        val savedFile = writeAtomically(CustomContentKind.DAILY_EVENTS, parsed.packId, raw)
+        val savedFile = writeAtomically(CustomContentKind.DAILY_EVENTS, parsed.packId, raw, mode)
             ?: return CustomImportReport(false, "Не удалось сохранить пак событий во внутреннее хранилище.")
         return CustomImportReport(
             success = true,
@@ -286,7 +307,7 @@ class CustomContentManager(private val context: Context) {
         )
     }
 
-    private fun validateAndStoreMessagesPool(raw: String): CustomImportReport {
+    private fun validateAndStoreMessagesPool(raw: String, mode: no.oslo.sofiesgate5.data.model.CampaignMode): CustomImportReport {
         val parsed = runCatching { json.decodeFromString<MessagesPoolPack>(raw) }.getOrElse { err ->
             return CustomImportReport(false, "Ошибка схемы пака SMS: ${err.localizedMessage ?: "проверьте поля JSON"}.")
         }
@@ -302,7 +323,7 @@ class CustomContentManager(private val context: Context) {
             }
         }
 
-        val savedFile = writeAtomically(CustomContentKind.MESSAGES_POOL, parsed.packId, raw)
+        val savedFile = writeAtomically(CustomContentKind.MESSAGES_POOL, parsed.packId, raw, mode)
             ?: return CustomImportReport(false, "Не удалось сохранить пак SMS во внутреннее хранилище.")
         return CustomImportReport(
             success = true,
@@ -311,7 +332,7 @@ class CustomContentManager(private val context: Context) {
         )
     }
 
-    private fun validateAndStoreThoughtsPack(raw: String): CustomImportReport {
+    private fun validateAndStoreThoughtsPack(raw: String, mode: no.oslo.sofiesgate5.data.model.CampaignMode): CustomImportReport {
         val parsed = runCatching { json.decodeFromString<ThoughtsPack>(raw) }.getOrElse { err ->
             return CustomImportReport(false, "Ошибка схемы пака мыслей: ${err.localizedMessage ?: "проверьте поля JSON"}.")
         }
@@ -322,7 +343,7 @@ class CustomContentManager(private val context: Context) {
         if (validThoughts.isEmpty()) {
             return CustomImportReport(false, "В паке мыслей нет ни одной непустой фразы.")
         }
-        val savedFile = writeAtomically(CustomContentKind.THOUGHTS, parsed.packId, raw)
+        val savedFile = writeAtomically(CustomContentKind.THOUGHTS, parsed.packId, raw, mode)
             ?: return CustomImportReport(false, "Не удалось сохранить пак мыслей во внутреннее хранилище.")
         return CustomImportReport(
             success = true,
@@ -331,9 +352,14 @@ class CustomContentManager(private val context: Context) {
         )
     }
 
-    private fun writeAtomically(kind: CustomContentKind, rawId: String, payload: String): File? {
+    private fun writeAtomically(
+        kind: CustomContentKind,
+        rawId: String,
+        payload: String,
+        mode: no.oslo.sofiesgate5.data.model.CampaignMode
+    ): File? {
         val safeName = rawId.trim().lowercase().replace(Regex("[^a-z0-9_-]"), "_").ifBlank { "custom_${System.currentTimeMillis()}" }
-        val target = File(dirFor(kind), "$safeName.json")
+        val target = File(dirFor(kind, mode), "$safeName.json")
         return if (writeAtomicallyRawFile(target, payload)) target else null
     }
 

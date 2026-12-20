@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,12 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.ui.components.AddThoughtDialog
+import no.oslo.sofiesgate5.ui.components.BingeGlitchOverlay
 import no.oslo.sofiesgate5.ui.components.LiveCharacterSprite
 import no.oslo.sofiesgate5.ui.components.NoirBackground
 import no.oslo.sofiesgate5.ui.components.SpriteDisplaySpec
@@ -66,12 +71,20 @@ fun HarryHomeScreen(
     onDeclineOvertime: () -> Unit,
     onCycleThought: () -> Unit,
     onAddCustomThought: (String, String) -> Boolean,
+    onReturnToMainCampaign: () -> Unit,
     onDismissAlert: () -> Unit
 ) {
     val state = snapshot.gameState
     val visual = snapshot.visualState
+    val density = LocalDensity.current
     var showAllBasic by remember { mutableStateOf(false) }
     var showAddThoughtDialog by remember { mutableStateOf(false) }
+    var controlPanelHeightPx by remember { mutableIntStateOf(0) }
+
+    // Sprite sits strictly behind the bottom control card with 42dp overlap — NEVER exposes cut edge
+    val spriteBottomPaddingDp = with(density) {
+        (controlPanelHeightPx.toDp() - 42.dp).coerceAtLeast(0.dp)
+    }
 
     val primaryActions = remember(snapshot.homeActions, state.isSleeping) {
         val ids = if (state.isSleeping) {
@@ -95,7 +108,7 @@ fun HarryHomeScreen(
             dayBackground = visual.backgroundDay,
             nightBackground = visual.backgroundNight,
             isNight = visual.isNightVisual,
-            dimmedForSleep = state.isSleeping,
+            dimmedForSleep = state.isSleeping
         )
 
         if (visual.harryEmotion != null && !state.isSleeping) {
@@ -104,13 +117,14 @@ fun HarryHomeScreen(
                 spec = SpriteDisplaySpec(
                     speakerId = "harry",
                     emotion = visual.harryEmotion,
-                    isSmoking = visual.isSmokingVisual
+                    isSmoking = visual.isSmokingVisual,
+                    isGlitching = visual.isGlitching
                 ),
                 idleBreathingEnabled = state.settings.idleBreathingEnabled,
-                spriteHeight = 410.dp,
+                spriteHeight = 450.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 225.dp)
+                    .padding(bottom = spriteBottomPaddingDp)
             )
         } else if (state.isSleeping) {
             Column(
@@ -128,7 +142,10 @@ fun HarryHomeScreen(
             }
         }
 
-        // Top HUD: Clock + Special Event / Overtime Prompt / Critical Alert
+        // Glitch effect across screen during BINGE
+        BingeGlitchOverlay(enabled = visual.isGlitching)
+
+        // Top HUD
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -136,6 +153,27 @@ fun HarryHomeScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (snapshot.activeCampaign == CampaignMode.DLC_JUSTICE) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xE622191C))
+                        .border(1.dp, NoirAmber, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("DLC • СПРАВЕДЛИВОСТЬ", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    Text(
+                        text = "В основную игру →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirTextPrimary,
+                        modifier = Modifier.clickable { onReturnToMainCampaign() }
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -146,9 +184,15 @@ fun HarryHomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(snapshot.formattedClockHeader, style = MaterialTheme.typography.labelSmall, color = NoirAmber)
-                    Text("${visual.locationShort} • ${visual.statusShort}", style = MaterialTheme.typography.titleSmall, color = NoirTextPrimary)
+                    Text(
+                        text = "${visual.locationShort} • ${visual.statusShort}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NoirTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 if (state.activeCase != null && state.alcoholStage != AlcoholStage.BINGE && state.alcoholStage != AlcoholStage.REHAB) {
                     val waitMin = snapshot.caseNextStepWaitMinutes
@@ -164,6 +208,7 @@ fun HarryHomeScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = pillColor,
                         modifier = Modifier
+                            .padding(start = 8.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(NoirCard)
                             .border(1.dp, pillColor.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
@@ -173,7 +218,6 @@ fun HarryHomeScreen(
                 }
             }
 
-            // Special / Rival / Problem / Bad Dream Event Banner
             snapshot.pendingSpecialEvent?.let { ev ->
                 val kind = ev.kind.uppercase()
                 val borderCol = when (kind) {
@@ -213,7 +257,6 @@ fun HarryHomeScreen(
                 }
             }
 
-            // End-of-workday Overtime Decision Card (only shown when NOT yet approved or declined)
             if (snapshot.caseOvertimePromptPending && snapshot.caseNextStepWaitMinutes > 0L) {
                 Column(
                     modifier = Modifier
@@ -225,12 +268,12 @@ fun HarryHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "ВНЕ РАБОЧИХ ЧАСОВ • ОСТАЛОСЬ ${GameViewModel.formatMinutes(snapshot.caseNextStepWaitMinutes).uppercase()}",
+                        text = "КОНЕЦ СМЕНЫ • ОСТАЛОСЬ ${GameViewModel.formatMinutes(snapshot.caseNextStepWaitMinutes).uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = NoirAmber
                     )
                     Text(
-                        text = "Остаться сверхурочно (Бодрость -10, Стресс +12, Ивана -6) или оставить таймер дела на паузе до 09:00?",
+                        text = "Остаться сверхурочно или отложить дело до следующего рабочего дня?",
                         style = MaterialTheme.typography.bodySmall,
                         color = NoirTextPrimary
                     )
@@ -251,7 +294,7 @@ fun HarryHomeScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Домой (пауза)", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                            Text("Уйти домой", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
                         }
                     }
                 }
@@ -280,13 +323,12 @@ fun HarryHomeScreen(
             }
         }
 
-        // Bottom control dock + Harry's random thought strip right above stats
+        // Bottom dock: thought strip + measured control panel
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
         ) {
-            // Harry's atmospheric internal thought strip (tap to cycle, "+" to add your own)
             if (!state.isSleeping && snapshot.currentThought != null) {
                 Row(
                     modifier = Modifier
@@ -325,7 +367,8 @@ fun HarryHomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xEB121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .onSizeChanged { controlPanelHeightPx = it.height }
+                    .background(Color(0xF0121417), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                     .border(1.dp, NoirBorder, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -357,12 +400,12 @@ fun HarryHomeScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = NoirCrimson, contentColor = NoirTextPrimary),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Кризис: ${crisis.title}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(crisis.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             } else {
                                 val waitText = binge?.nextCrisisInMinutes?.let {
-                                    "Следующее кризисное событие через ${GameViewModel.formatMinutes(it)}"
-                                } ?: "Вытащить Харри одной кнопкой нельзя — остаётся ждать вмешательства."
+                                    "Следующее событие через ${GameViewModel.formatMinutes(it)}"
+                                } ?: "Остаётся ждать, пока кто-то до него достучится."
                                 Text(waitText, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
                             }
                         }
@@ -380,7 +423,7 @@ fun HarryHomeScreen(
                         ) {
                             val dischargeStr = rehab?.let { GameViewModel.formatMinutes(it.autoDischargeInMinutes) } ?: "—"
                             Text(
-                                text = "КЛИНИКА • Этапы: ${rehab?.checkpointsDone ?: 0}/${rehab?.checkpointsRequired ?: 3} • Выписка через $dischargeStr",
+                                text = "КЛИНИКА • Этапы: ${rehab?.checkpointsDone ?: 0}/${rehab?.checkpointsRequired ?: 3} • Выписка: $dischargeStr",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = NoirAmber
                             )
@@ -392,11 +435,11 @@ fun HarryHomeScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Пройти этап восстановления (${cp.order}/${rehab.checkpointsRequired})", color = NoirGraphite)
+                                    Text("Пройти этап восстановления ${cp.order}/${rehab.checkpointsRequired}", color = NoirGraphite)
                                 }
                             } else {
                                 val waitStr = rehab?.nextCheckpointInMinutes?.let {
-                                    "Следующий этап восстановления через ${GameViewModel.formatMinutes(it)}"
+                                    "Следующий этап через ${GameViewModel.formatMinutes(it)}"
                                 } ?: "Ожидание выписки..."
                                 Text(waitStr, style = MaterialTheme.typography.bodySmall, color = NoirTextSecondary)
                             }
@@ -446,7 +489,7 @@ fun HarryHomeScreen(
                             }
                             if (primaryActions.size > 3) {
                                 Text(
-                                    text = if (showAllBasic) "Скрыть доп. действия ▲" else "Спортзал / Врач ▼",
+                                    text = if (showAllBasic) "Скрыть ▲" else "Спортзал / Врач ▼",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = NoirTextSecondary,
                                     modifier = Modifier

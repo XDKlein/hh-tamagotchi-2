@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contentType": "messages_pool",
-  "packId": "core_messages_v4",
+  "packId": "core_messages_v5",
   "packTitle": "Базовый пул переписок Осло (v1.1)",
   "messages": [
     {
@@ -89,7 +89,9 @@
         "alcoholStages": [
           "SOBER"
         ],
-        "minRelation": 45
+        "minRelation": 45,
+        "minHour": 7,
+        "maxHour": 10
       },
       "text": "В Осло снова льёт. Надень нормальную куртку, а не свой дырявый плащ.",
       "ignoreTimeoutMinutes": 75,
@@ -147,7 +149,9 @@
         "alcoholStages": [
           "SOBER"
         ],
-        "minRelation": 40
+        "minRelation": 40,
+        "minHour": 16,
+        "maxHour": 20
       },
       "text": "Смена выжала меня досуха. Зайдёшь сегодня в кафе или к нам на ужин?",
       "ignoreTimeoutMinutes": 60,
@@ -227,7 +231,9 @@
           "SOBER"
         ],
         "minRelation": 35,
-        "maxStress": 85
+        "maxStress": 85,
+        "minHour": 15,
+        "maxHour": 19
       },
       "text": "Харри, на «Йордал Амфи» сегодня лёд свободный и матч. Придёшь?",
       "ignoreTimeoutMinutes": 60,
@@ -307,7 +313,9 @@
         "alcoholStages": [
           "SOBER"
         ],
-        "minRelation": 45
+        "minRelation": 45,
+        "minHour": 16,
+        "maxHour": 21
       },
       "text": "Собачья смена. Заскочим вечером в «Шрёдер» поужинать — без крепкого?",
       "ignoreTimeoutMinutes": 65,
@@ -446,7 +454,9 @@
           "SOBER",
           "DRINKING"
         ],
-        "maxRelation": 40
+        "maxRelation": 40,
+        "minHour": 9,
+        "maxHour": 21
       },
       "text": "Я как будто разговариваю со стеной. Скажи прямо — я тебе вообще нужна?",
       "ignoreTimeoutMinutes": 60,
@@ -504,7 +514,9 @@
           "SOBER",
           "DRINKING"
         ],
-        "maxRelation": 38
+        "maxRelation": 38,
+        "minHour": 15,
+        "maxHour": 20
       },
       "text": "Ты вообще собираешься когда-нибудь держать слово? Мама злится, но молчит.",
       "ignoreTimeoutMinutes": 60,
@@ -561,7 +573,9 @@
           "SOBER",
           "DRINKING"
         ],
-        "minStress": 42
+        "minStress": 42,
+        "minHour": 9,
+        "maxHour": 17
       },
       "text": "Хаген снова в бешенстве из-за сроков. Если нужен перерыв на пару часов — скажи, прикрою на смене.",
       "ignoreTimeoutMinutes": 75,
@@ -620,7 +634,9 @@
         ],
         "minStress": 58,
         "requiresOvertime": true,
-        "requiresActiveCase": true
+        "requiresActiveCase": true,
+        "minHour": 18,
+        "maxHour": 22
       },
       "text": "Всё ещё сидишь над папкой? Выключай лампу и иди домой, труп до утра не убежит.",
       "ignoreTimeoutMinutes": 60,
@@ -679,7 +695,9 @@
         "alcoholStages": [
           "SOBER"
         ],
-        "minRelation": 42
+        "minRelation": 42,
+        "minHour": 15,
+        "maxHour": 20
       },
       "text": "Харри, как называлась та старая рок-группа, которую ты ставил в машине?",
       "ignoreTimeoutMinutes": 80,
@@ -736,7 +754,9 @@
           "SOBER",
           "DRINKING"
         ],
-        "requiresActiveCase": true
+        "requiresActiveCase": true,
+        "minHour": 9,
+        "maxHour": 18
       },
       "text": "Слышал, у тебя снова пробуксовка по делу, Холе. Если не тянешь — передай папку мне, я закрою к пятнице.",
       "ignoreTimeoutMinutes": 60,
@@ -796,7 +816,9 @@
           "DRINKING",
           "BINGE"
         ],
-        "minStress": 55
+        "minStress": 55,
+        "minHour": 9,
+        "maxHour": 20
       },
       "text": "Коллеги говорят, у тебя опять руки дрожат. Ставлю бутылку, что до конца месяца ты вернёшься в «Шрёдер».",
       "ignoreTimeoutMinutes": 55,
@@ -825,6 +847,77 @@
             "reputation": -3
           },
           "logText": "Перепалка с Томом Воллером разогнала стресс Харри."
+        }
+      ]
+    },
+    {
+      "id": "msg_ivana_workday_lunch",
+      "threadId": "ivana",
+      "senderId": "ivana",
+      "category": "INVITATION",
+      "priority": 74,
+      "repeatable": true,
+      "cooldownHours": 48,
+      "triggers": {
+        "minHour": 12,
+        "maxHour": 16,
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER"
+        ],
+        "minRelation": 45,
+        "maxStress": 82
+      },
+      "text": "У меня внезапно отменилась встреча в барнехусе, я в двух кварталах от управления. Вырвешься на полчаса в пекарню?",
+      "ignoreTimeoutMinutes": 60,
+      "ignorePenalty": {
+        "effects": {
+          "ivana": -6,
+          "stress": 4
+        },
+        "logText": "Харри не ответил на дневное сообщение Иваны."
+      },
+      "replies": [
+        {
+          "id": "rep_wl_yes",
+          "text": "Выхожу через десять минут. Жди у углового столика.",
+          "followUpText": "Отлично, уже беру два чёрных кофе.",
+          "effects": {
+            "ivana": 4,
+            "stress": -3
+          },
+          "triggersEventId": "ev_ivana_workday_lunch",
+          "eventDelayMinutes": 0,
+          "logText": "Харри согласился вырваться на короткий обед с Иваной."
+        },
+        {
+          "id": "rep_wl_no",
+          "text": "Не могу, завал в отделе. Увидимся вечером.",
+          "followUpText": "Жаль. Хотя бы не пропускай обед.",
+          "effects": {
+            "ivana": -2,
+            "stress": 2
+          },
+          "logText": "Харри отказался от дневного кофе с Иваной из-за работы."
+        },
+        {
+          "id": "rep_wl_harsh",
+          "text": "Я на смене, Ивана, не отвлекай.",
+          "followUpText": "Поняла. Не буду мешать.",
+          "effects": {
+            "ivana": -8,
+            "stress": 4
+          },
+          "logText": "Харри резко оборвал Ивану в рабочее время."
         }
       ]
     }

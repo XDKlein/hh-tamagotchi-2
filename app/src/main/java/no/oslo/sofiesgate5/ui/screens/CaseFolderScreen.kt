@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.ui.theme.NoirAmber
 import no.oslo.sofiesgate5.ui.theme.NoirBorder
 import no.oslo.sofiesgate5.ui.theme.NoirCard
@@ -50,12 +51,16 @@ fun CaseFolderScreen(
     onApproveOvertime: () -> Unit,
     onDeclineOvertime: () -> Unit,
     onImportCaseJson: (Uri) -> Unit,
+    onLaunchDlcJustice: () -> Unit,
+    onRestartDlcJustice: () -> Unit,
+    onReturnToMainCampaign: () -> Unit,
     formatTime: (Long) -> String
 ) {
     val state = snapshot.gameState
     val active = state.activeCase
     val caseDef = snapshot.activeCaseDef
     val caseLog = state.journal.filter { it.category == "CASE" }.take(8)
+    val isDlc = snapshot.activeCampaign == CampaignMode.DLC_JUSTICE
 
     val importCaseLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -78,8 +83,15 @@ fun CaseFolderScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("ПАПКА ДЕЛА", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
-                    Text("Убойный отдел Осло", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        text = if (isDlc) "ДОПОЛНЕНИЕ" else "ПАПКА ДЕЛА",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NoirAmber
+                    )
+                    Text(
+                        text = if (isDlc) "DLC: Справедливость" else "Убойный отдел Осло",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
                 }
                 Text(
                     text = "Дел: ${state.closedCases.size}/${snapshot.totalCasesAvailable}",
@@ -87,6 +99,72 @@ fun CaseFolderScreen(
                     color = NoirTextSecondary,
                     modifier = Modifier.padding(top = 6.dp)
                 )
+            }
+        }
+
+        // DLC Justice launch / status card
+        item {
+            if (!isDlc) {
+                val meta = snapshot.campaignMeta
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF1E191C))
+                        .border(1.dp, NoirAmber.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("СПЕЦИАЛЬНАЯ ГЛАВА • DLC", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                        if (meta.dlcJusticeCompleted) {
+                            Text("ПРОЙДЕНО", style = MaterialTheme.typography.labelSmall, color = NoirSage)
+                        }
+                    }
+                    Text("Справедливость", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Отдельное линейное расследование о гибели бывшего мужа Иваны. Основная игра ставится на паузу.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onLaunchDlcJustice,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            val label = when {
+                                meta.dlcJusticeCompleted -> "Открыть DLC"
+                                meta.dlcJusticeStarted -> "Продолжить DLC"
+                                else -> "Начать «Справедливость»"
+                            }
+                            Text(label, color = NoirGraphite)
+                        }
+                        if (meta.dlcJusticeStarted || meta.dlcJusticeCompleted) {
+                            OutlinedButton(
+                                onClick = onRestartDlcJustice,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Заново", color = NoirTextPrimary)
+                            }
+                        }
+                    }
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onReturnToMainCampaign,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Вернуться в основную игру", color = NoirAmber)
+                }
             }
         }
 
@@ -134,7 +212,7 @@ fun CaseFolderScreen(
                     }
                     if (active.insomniaBonusReady) {
                         Text(
-                            text = "Заметка / разведка готова: +10 к следующей проверке.",
+                            text = "В папке есть свежая ночная заметка.",
                             style = MaterialTheme.typography.labelSmall,
                             color = NoirSage
                         )
@@ -143,7 +221,7 @@ fun CaseFolderScreen(
                     when {
                         state.alcoholStage == AlcoholStage.BINGE || state.alcoholStage == AlcoholStage.REHAB -> {
                             Text(
-                                text = "Расследование приостановлено (${state.alcoholStage.displayLabel}).",
+                                text = "Расследование приостановлено — ${state.alcoholStage.displayLabel.lowercase()}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NoirCrimson
                             )
@@ -163,9 +241,9 @@ fun CaseFolderScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 val header = when {
-                                    snapshot.caseOvertimeActive -> "СВЕРХУРОЧНАЯ СМЕНА • ОСТАЛОСЬ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
-                                    snapshot.caseTimerFrozen -> "ТАЙМЕР ЗАМОРОЖЕН (${GameViewModel.formatMinutes(waitMin)})"
-                                    else -> "СЛЕДУЮЩИЙ ВЫБОР ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                    snapshot.caseOvertimeActive -> "СВЕРХУРОЧНАЯ СМЕНА • ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                    snapshot.caseTimerFrozen -> "ТАЙМЕР НА ПАУЗЕ • ${GameViewModel.formatMinutes(waitMin).uppercase()}"
+                                    else -> "СЛЕДУЮЩИЙ ЭТАП ЧЕРЕЗ ${GameViewModel.formatMinutes(waitMin).uppercase()}"
                                 }
                                 Text(header, style = MaterialTheme.typography.labelSmall, color = NoirAmber)
                                 if (snapshot.caseWaitingReason.isNotBlank()) {
@@ -177,7 +255,7 @@ fun CaseFolderScreen(
                                 }
                                 if (snapshot.caseOvertimeActive) {
                                     Text(
-                                        text = "Таймер идёт прямо сейчас (повышенный расход Бодрости и рост Стресса). Можно прервать и уйти домой.",
+                                        text = "Харри работает сверхурочно. Можно прервать и уйти домой.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = NoirSage
                                     )
@@ -186,11 +264,11 @@ fun CaseFolderScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Text("Прервать сверхурочную и уйти домой", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                                        Text("Прервать сверхурочную", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
                                     }
                                 } else if (snapshot.caseTimerFrozen && !state.isSleeping) {
                                     Text(
-                                        text = "Рабочий день окончен. Таймер продолжит идти в 09:00 следующего рабочего дня, либо останься сверхурочно (Бодрость -10, Стресс +12, Ивана -6).",
+                                        text = "Рабочий день окончен. Таймер продолжит идти в 09:00 следующего рабочего дня, либо можно остаться сверхурочно.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = NoirTextPrimary
                                     )
@@ -225,7 +303,7 @@ fun CaseFolderScreen(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
-                                    text = if (snapshot.caseTimerFrozen) "На паузе до 09:00 (${GameViewModel.formatMinutes(waitMin)})" else "Ожидание этапа (${GameViewModel.formatMinutes(waitMin)})",
+                                    text = if (snapshot.caseTimerFrozen) "На паузе до 09:00" else "Ожидание этапа • ${GameViewModel.formatMinutes(waitMin)}",
                                     color = NoirTextMuted
                                 )
                             }
@@ -257,7 +335,7 @@ fun CaseFolderScreen(
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Нет активного дела", style = MaterialTheme.typography.titleMedium)
+                    Text(if (isDlc) "Дополнение завершено" else "Нет активного дела", style = MaterialTheme.typography.titleMedium)
                     if (!snapshot.nextAvailableCaseTitle.isNullOrBlank()) {
                         Text(
                             text = "В отделе ждёт новое расследование: «${snapshot.nextAvailableCaseTitle}».",
@@ -272,9 +350,23 @@ fun CaseFolderScreen(
                         ) {
                             Text("Взять дело «${snapshot.nextAvailableCaseTitle}»", color = NoirGraphite)
                         }
+                    } else if (isDlc) {
+                        Text(
+                            text = "История «Справедливости» закрыта. Новые воспоминания разблокированы в основной игре.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NoirSage
+                        )
+                        Button(
+                            onClick = onReturnToMainCampaign,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = NoirAmber, contentColor = NoirGraphite),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Вернуться в основную игру", color = NoirGraphite)
+                        }
                     } else {
                         Text(
-                            text = "Все доступные дела раскрыты (${state.closedCases.size}). Импортируйте новое дело в формате .json ниже.",
+                            text = "Все доступные дела раскрыты. Новое дело можно импортировать ниже.",
                             style = MaterialTheme.typography.bodySmall,
                             color = NoirTextSecondary
                         )
@@ -289,15 +381,14 @@ fun CaseFolderScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                val customSuffix = if (snapshot.customCounts.casesCount > 0) " (своих: ${snapshot.customCounts.casesCount})" else ""
-                Text("Импортировать дело (.json)$customSuffix", color = NoirAmber)
+                Text(if (isDlc) "Импортировать дело для DLC" else "Импортировать дело JSON", color = NoirAmber)
             }
         }
 
         if (active != null) {
             item {
                 Text(
-                    text = "УЛИКИ И ЗАЦЕПКИ (${active.discoveredClues.size})",
+                    text = "УЛИКИ И ЗАЦЕПКИ • ${active.discoveredClues.size}",
                     style = MaterialTheme.typography.labelSmall,
                     color = NoirTextSecondary
                 )

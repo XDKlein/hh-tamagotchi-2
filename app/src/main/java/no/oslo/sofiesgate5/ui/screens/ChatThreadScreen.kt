@@ -83,7 +83,7 @@ fun ChatThreadScreen(
                     "ivana" -> "Психолог, Барнехус"
                     "philip" -> "Сын Иваны"
                     "ellen" -> "Полиция Осло"
-                    "waaler" -> "Инспектор (соперник)"
+                    "waaler" -> "Инспектор"
                     else -> "Служебный / внешний контакт"
                 }
                 Text(roleHint, style = MaterialTheme.typography.labelSmall, color = NoirTextMuted)

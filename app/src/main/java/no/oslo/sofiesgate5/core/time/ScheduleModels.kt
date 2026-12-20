@@ -57,3 +57,14 @@ fun DayOfWeek.russianShort(): String = when (this) {
     DayOfWeek.SATURDAY -> "Сб"
     DayOfWeek.SUNDAY -> "Вс"
 }
+
+fun isHourInRange(hour: Int, minHour: Int?, maxHour: Int?): Boolean {
+    if (minHour == null && maxHour == null) return true
+    val lo = minHour ?: 0
+    val hi = maxHour ?: 24
+    return if (lo <= hi) {
+        hour in lo until hi
+    } else {
+        hour >= lo || hour < hi
+    }
+}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contentType": "daily_events",
-  "packId": "core_daily_v6",
+  "packId": "core_daily_v7",
   "config": {
     "bingeRecoveryStepsRequired": 2,
     "rehabDurationHours": 14,
@@ -35,7 +35,12 @@
         "ms_eat_kitchen",
         "ms_eat_diner_solo",
         "ms_eat_canteen"
-      ]
+      ],
+      "minHour": 7,
+      "maxHour": 23,
+      "locationShort": "Софиес гате",
+      "statusShort": "Обедает",
+      "locationDurationMinutes": 35
     },
     {
       "id": "act_sleep",
@@ -72,7 +77,12 @@
       "microsceneIds": [
         "ms_sleep_normal",
         "ms_sleep_rain"
-      ]
+      ],
+      "minHour": null,
+      "maxHour": null,
+      "locationShort": "Софиес гате",
+      "statusShort": "Спит",
+      "locationDurationMinutes": 0
     },
     {
       "id": "act_gym",
@@ -108,7 +118,12 @@
       "microsceneIds": [
         "ms_gym_session",
         "ms_gym_weights"
-      ]
+      ],
+      "minHour": 7,
+      "maxHour": 22,
+      "locationShort": "Спортзал",
+      "statusShort": "На тренировке",
+      "locationDurationMinutes": 55
     },
     {
       "id": "act_doctor",
@@ -144,7 +159,12 @@
       "microsceneIds": [
         "ms_doctor_visit",
         "ms_doctor_checkup"
-      ]
+      ],
+      "minHour": 8,
+      "maxHour": 19,
+      "locationShort": "Поликлиника",
+      "statusShort": "На приёме у врача",
+      "locationDurationMinutes": 45
     },
     {
       "id": "act_ivana_call",
@@ -172,7 +192,12 @@
       "microsceneIds": [
         "ms_ivana_call",
         "ms_ivana_call_rain"
-      ]
+      ],
+      "minHour": 8,
+      "maxHour": 22,
+      "locationShort": "На связи",
+      "statusShort": "Говорит с Иваной",
+      "locationDurationMinutes": 20
     },
     {
       "id": "act_ivana_cafe",
@@ -207,7 +232,12 @@
       "microsceneIds": [
         "ms_ivana_cafe",
         "ms_ivana_walk"
-      ]
+      ],
+      "minHour": 10,
+      "maxHour": 21,
+      "locationShort": "Кафе Осло",
+      "statusShort": "С Иваной в кафе",
+      "locationDurationMinutes": 55
     },
     {
       "id": "act_philip_cafe",
@@ -241,7 +271,12 @@
       ],
       "microsceneIds": [
         "ms_philip_cafe"
-      ]
+      ],
+      "minHour": 10,
+      "maxHour": 20,
+      "locationShort": "Кафе Осло",
+      "statusShort": "С Филиппом за какао",
+      "locationDurationMinutes": 50
     },
     {
       "id": "act_hockey_philip",
@@ -276,7 +311,12 @@
       "microsceneIds": [
         "ms_hockey_jordal",
         "ms_hockey_practice"
-      ]
+      ],
+      "minHour": 10,
+      "maxHour": 20,
+      "locationShort": "Йордал Амфи",
+      "statusShort": "На хоккее с Филиппом",
+      "locationDurationMinutes": 60
     },
     {
       "id": "act_joint_dinner",
@@ -310,7 +350,12 @@
       "microsceneIds": [
         "ms_joint_dinner_ivana_philip",
         "ms_joint_walk_oslo"
-      ]
+      ],
+      "minHour": 12,
+      "maxHour": 22,
+      "locationShort": "У Иваны",
+      "statusShort": "В гостях у Иваны и Филиппа",
+      "locationDurationMinutes": 60
     },
     {
       "id": "act_ellen_beer",
@@ -336,7 +381,12 @@
       "microsceneIds": [
         "ms_ellen_schroder",
         "ms_ellen_coffee_rain"
-      ]
+      ],
+      "minHour": 18,
+      "maxHour": 22,
+      "locationShort": "Бар «Шрёдер»",
+      "statusShort": "В «Шрёдере» с Эллен",
+      "locationDurationMinutes": 50
     },
     {
       "id": "act_ellen_cover",
@@ -363,7 +413,12 @@
       },
       "microsceneIds": [
         "ms_ellen_cover_shift"
-      ]
+      ],
+      "minHour": 9,
+      "maxHour": 18,
+      "locationShort": "Участок",
+      "statusShort": "Отпросился со смены",
+      "locationDurationMinutes": 20
     },
     {
       "id": "act_night_insomnia",
@@ -389,7 +444,12 @@
       "microsceneIds": [
         "ms_night_insomnia_smoke",
         "ms_night_insomnia_notes"
-      ]
+      ],
+      "minHour": 23,
+      "maxHour": 7,
+      "locationShort": "Софиес гате",
+      "statusShort": "Бессонница",
+      "locationDurationMinutes": 35
     }
   ],
   "microscenes": [
@@ -1334,7 +1394,7 @@
       "choices": [
         {
           "id": "ch_insomnia_note_only",
-          "text": "Записать версию на полях (+10 к проверке в деле)",
+          "text": "Записать версию на полях",
           "effects": {
             "stress": -5,
             "health": -3,
@@ -1381,7 +1441,7 @@
       "choices": [
         {
           "id": "ch_accept_philip",
-          "text": "Вылить остатки в раковину и выпить воды (шаг к выходу из запоя)",
+          "text": "Вылить остатки в раковину и выпить воды",
           "effects": {
             "health": 8,
             "stress": -15,
@@ -1427,7 +1487,7 @@
       "choices": [
         {
           "id": "ch_open_ellen",
-          "text": "Впустить Эллен и привести себя в порядок (шаг к выходу из запоя)",
+          "text": "Впустить Эллен и привести себя в порядок",
           "effects": {
             "health": 10,
             "stress": -18,
@@ -1473,7 +1533,7 @@
       "choices": [
         {
           "id": "ch_ivana_stop",
-          "text": "Признать, что сорвался, и попросить её остаться на час (шаг к выходу из запоя)",
+          "text": "Признать, что сорвался, и попросить её остаться на час",
           "effects": {
             "health": 10,
             "stress": -16,
@@ -1518,7 +1578,7 @@
       "choices": [
         {
           "id": "ch_joint_recover",
-          "text": "Выпить бульон и умыться холодной водой (шаг к выходу из запоя)",
+          "text": "Выпить бульон и умыться холодной водой",
           "effects": {
             "satiety": 20,
             "health": 12,
@@ -1643,92 +1703,190 @@
     {
       "id": "out_ivana_checkin",
       "targetThreadId": "ivana",
-      "label": "«Как прошла смена в барнехусе?»",
-      "outgoingText": "Как прошла смена в барнехусе? Я сегодня постараюсь не пропадать.",
-      "replyText": "Тяжёлый день, но рада, что ты написал сам. Заходи вечером, если не завалит делами.",
+      "label": "Как ты? Как проходит день?",
+      "outgoingText": "Как ты? Выдалась хоть минута передохнуть?",
+      "kind": "CHECKIN",
+      "oneTimeOnly": false,
+      "cooldownHours": 3,
+      "morningReplyText": "Только добралась до барнехуса, кофе ещё горячий. Не забудь позавтракать, Харри.",
+      "workReplyText": "Голова кругом, два тяжёлых интервью подряд. Поговорим вечером.",
+      "eveningReplyText": "Уже дома, готовлю ужин. Филипп воюет с уроками. Зайдёшь?",
+      "nightReplyText": "Уже ложусь, Харри. Не сиди до утра с сигаретами.",
+      "workNoReplyChance": 0.55,
+      "otherNoReplyChance": 0.18,
+      "delayedReplyText": "Прости, не слышала телефон — была на сеансе в барнехусе. Всё в порядке, как ты сам?",
+      "delayedReplyMinMinutes": 35,
+      "delayedReplyMaxMinutes": 85,
       "effects": {
-        "ivana": 5,
+        "ivana": 3,
+        "stress": -3
+      },
+      "logText": "Харри написал Иване, чтобы узнать, как проходит её день."
+    },
+    {
+      "id": "out_ivana_sweet",
+      "targetThreadId": "ivana",
+      "label": "Просто хотел сказать, что рад, что ты есть",
+      "outgoingText": "Дурной день. Просто хотел написать, что рад, что ты рядом.",
+      "kind": "SWEET",
+      "oneTimeOnly": false,
+      "cooldownHours": 4,
+      "replyText": "Харри Холе в приступе нежности — это пугает, но приятно. Береги себя.",
+      "sarcasticSpamReplyText": "Хватит, я уже поняла. Ты точно не выпил или просто скучаешь на планёрке?",
+      "workNoReplyChance": 0.35,
+      "otherNoReplyChance": 0.1,
+      "delayedReplyText": "Прости, не слышала. Только увидела твоё сообщение — спасибо, Харри.",
+      "delayedReplyMinMinutes": 30,
+      "delayedReplyMaxMinutes": 70,
+      "effects": {
+        "ivana": 4,
         "stress": -4
       },
-      "logText": "Харри сам написал Иване и спросил, как прошёл её день."
+      "logText": "Харри написал Иване короткое тёплое сообщение."
     },
     {
-      "id": "out_ivana_late",
+      "id": "out_ivana_case_stress",
       "targetThreadId": "ivana",
-      "label": "«Я задержусь в отделе, не жди с ужином»",
-      "outgoingText": "Предупреждаю заранее: сегодня задержусь в отделе. Не жди меня с ужином.",
-      "replyText": "Спасибо, что хотя бы предупредил, а не исчез. Только поешь нормально.",
+      "label": "Тяжёлое дело, боюсь снова сорваться",
+      "outgoingText": "Дело выжимает все соки. Просто предупреждаю честно — сегодня на грани.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresActiveCase": true,
+      "minStress": 62,
+      "replyText": "Спасибо, что сказал до того, как зашёл в бар. Не закрывайся — позвони мне после смены.",
+      "workNoReplyChance": 0.2,
+      "delayedReplyText": "Прости, только освободилась. Прочитала и сразу пишу: держись, я приеду вечером, если нужно.",
       "effects": {
-        "ivana": 1,
-        "stress": -1
+        "ivana": 7,
+        "stress": -8
       },
-      "logText": "Харри честно предупредил Ивану, что задержится на службе."
+      "logText": "Харри честно признался Иване, что дело довело его до предела."
     },
     {
-      "id": "out_ivana_cold",
+      "id": "out_ivana_binge_sorry",
       "targetThreadId": "ivana",
-      "label": "«Мне нужно побыть одному сегодня»",
-      "outgoingText": "Голова раскалывается. Мне нужно побыть одному сегодня, без разговоров.",
-      "replyText": "Поняла. Опять закрываешь дверь, Харри.",
+      "label": "Прости. Я снова всё испортил",
+      "outgoingText": "Прости меня, Ивана. Знаю, что слова ничего не стоят.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresAlcoholStages": [
+        "DRINKING",
+        "BINGE"
+      ],
+      "replyText": "Перестань писать и вылей то, что в стакане. Поговорим, когда сможешь стоять на ногах.",
       "effects": {
-        "ivana": -6,
-        "stress": 4
-      },
-      "logText": "Харри отгородился от Иваны в переписке."
-    },
-    {
-      "id": "out_philip_hockey",
-      "targetThreadId": "philip",
-      "label": "«Как прошла тренировка на льду?»",
-      "outgoingText": "Как тренировка? Тренер снова гонял вас по кругу?",
-      "replyText": "Ещё как! Но я забил две шайбы с неудобной руки. Заедешь на неделе?",
-      "effects": {
-        "philip": 5,
+        "ivana": 3,
         "stress": -4
       },
-      "logText": "Харри сам написал Филиппу про хоккей."
+      "logText": "Харри написал Иване короткое извинение во время срыва."
     },
     {
-      "id": "out_philip_school",
+      "id": "out_philip_checkin",
       "targetThreadId": "philip",
-      "label": "«Уроки сделал? Маму не доводи»",
-      "outgoingText": "Уроки сделал или опять слушаешь музыку вместо истории?",
-      "replyText": "Сделал почти всё, не ворчи как Хаген.",
+      "label": "Как дела в школе и на льду?",
+      "outgoingText": "Как дела, парень? Учёба не добила?",
+      "kind": "CHECKIN",
+      "oneTimeOnly": false,
+      "cooldownHours": 3,
+      "morningReplyText": "Еду в школу, не выспался вообще. Увидимся!",
+      "workReplyText": "Перемена между математикой и историей. Скукота.",
+      "eveningReplyText": "Вернулся с тренировки, ноги гудят. Забил сегодня красивую шайбу!",
+      "nightReplyText": "Уже в кровати, мама телефон почти отобрала. Спокойной ночи.",
+      "workNoReplyChance": 0.6,
+      "otherNoReplyChance": 0.2,
+      "delayedReplyText": "Прости, на уроке звук был выключен. У меня всё норм!",
+      "delayedReplyMinMinutes": 40,
+      "delayedReplyMaxMinutes": 90,
       "effects": {
         "philip": 3,
+        "stress": -3
+      },
+      "logText": "Харри написал Филиппу, чтобы спросить, как его дела."
+    },
+    {
+      "id": "out_philip_sweet",
+      "targetThreadId": "philip",
+      "label": "Ты молодец, парень. Горжусь тобой",
+      "outgoingText": "Просто хотел сказать — ты отлично держишься в последнее время. Молодец.",
+      "kind": "SWEET",
+      "oneTimeOnly": false,
+      "cooldownHours": 5,
+      "replyText": "Ого, спасибо, Харри! Скринить буду, а то мама не поверит.",
+      "sarcasticSpamReplyText": "Харри, ты чего сегодня такой добрый? Хватит, я уже понял, не смущай.",
+      "workNoReplyChance": 0.45,
+      "otherNoReplyChance": 0.15,
+      "delayedReplyText": "Только вышел из раздевалки, увидел сообщение. Спасибо, Харри!",
+      "effects": {
+        "philip": 4,
+        "stress": -3
+      },
+      "logText": "Харри поддержал Филиппа тёплым сообщением."
+    },
+    {
+      "id": "out_philip_case5_safety",
+      "targetThreadId": "philip",
+      "label": "Напомнить держаться подальше от «Йордал Амфи»",
+      "outgoingText": "Филипп, пока мы не закроем дело у арены — никаких походов туда в одиночку. Договорились?",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresCaseId": "case_05_ice_rink_shadow",
+      "replyText": "Понял, Харри. Обещаю, один не пойду. Поймай этого типа скорее.",
+      "effects": {
+        "philip": 5,
+        "ivana": 4,
+        "stress": -3
+      },
+      "logText": "Харри предупредил Филиппа об осторожности вокруг арены."
+    },
+    {
+      "id": "out_ellen_checkin",
+      "targetThreadId": "ellen",
+      "label": "Как обстановка в отделе?",
+      "outgoingText": "Как там в управлении? Хаген ещё не разнёс кабинет?",
+      "kind": "CHECKIN",
+      "oneTimeOnly": false,
+      "cooldownHours": 3,
+      "morningReplyText": "Только налила кофе. Хаген уже хмурый, так что не опаздывай.",
+      "workReplyText": "Завал с рапортами, Крипос тормозит как всегда.",
+      "eveningReplyText": "Собираюсь домой. И тебе советую не ночевать на раскладушке.",
+      "nightReplyText": "Харри, я сплю. Если это не новый труп — до утра.",
+      "workNoReplyChance": 0.5,
+      "otherNoReplyChance": 0.25,
+      "delayedReplyText": "Прости, была на допросе, телефон остался на столе. Всё спокойно, держимся.",
+      "delayedReplyMinMinutes": 35,
+      "delayedReplyMaxMinutes": 80,
+      "effects": {
+        "ellen": 2,
         "stress": -2
       },
-      "logText": "Харри перекинулся парой фраз с Филиппом."
+      "logText": "Харри уточнил у Эллен обстановку в отделе."
     },
     {
-      "id": "out_philip_busy",
-      "targetThreadId": "philip",
-      "label": "«На этой неделе не смогу заехать»",
-      "outgoingText": "Слушай, у меня завал по делу. На этой неделе точно не вырвусь.",
-      "replyText": "Ясно. Как обычно.",
-      "effects": {
-        "philip": -6,
-        "stress": 3
-      },
-      "logText": "Харри отменил планы с Филиппом по SMS."
-    },
-    {
-      "id": "out_ellen_lab",
+      "id": "out_ellen_sweet",
       "targetThreadId": "ellen",
-      "label": "«Есть что-нибудь новое от экспертов?»",
-      "outgoingText": "Эллен, лаборатория ничего не прислала по нашему делу?",
-      "replyText": "Пока тихо, я их пинаю каждый час. Как только придёт бумага — сразу скину.",
+      "label": "Спасибо, что всё ещё прикрываешь меня",
+      "outgoingText": "Эллен, серьёзно — спасибо, что не сдаёшь меня Хагену каждый понедельник.",
+      "kind": "SWEET",
+      "oneTimeOnly": false,
+      "cooldownHours": 6,
+      "replyText": "Не привыкай, Холе. С тебя кофе без привкуса пепельницы.",
+      "sarcasticSpamReplyText": "Хватит рассыпаться в благодарностях, Харри, я поняла. Лучше закрой протоколы.",
+      "workNoReplyChance": 0.35,
+      "delayedReplyText": "Только увидела. Не за что, напарник — но должок за тобой.",
       "effects": {
-        "ellen": 3,
-        "stress": -1
+        "ellen": 4,
+        "stress": -2
       },
-      "logText": "Харри уточнил у Эллен статус экспертизы."
+      "logText": "Харри поблагодарил Эллен за поддержку."
     },
     {
-      "id": "out_ellen_night_recon",
+      "id": "out_ellen_case1_recon",
       "targetThreadId": "ellen",
-      "label": "«Проверю одну зацепку сам сегодня вечером» (→ ивент)",
-      "outgoingText": "Не жди меня в отделе, я сам съезжу проверить старые склады по наводке.",
+      "label": "Съезжу сам проверить старые склады у Акерсельвы",
+      "outgoingText": "Не жди меня, я сам проверю старые склады у Акерсельвы по известковой пыли.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresCaseId": "case_01_frost_line",
       "replyText": "Харри, чёрт возьми, не лезь туда без подкрепления! Если вляпаешься — я тебя предупреждала.",
       "effects": {
         "ellen": -2,
@@ -1736,42 +1894,66 @@
       },
       "triggersEventId": "ev_night_warehouse_recon",
       "eventDelayMinutes": 0,
-      "logText": "Харри сообщил Эллен, что пойдёт проверять склады в одиночку."
+      "logText": "Харри предупредил Эллен, что пойдёт проверять склады у Акерсельвы в одиночку."
     },
     {
-      "id": "out_ellen_snark",
+      "id": "out_ellen_case6_archive",
       "targetThreadId": "ellen",
-      "label": "«Хватит отчитываться Хагену о каждом моём шаге»",
-      "outgoingText": "Перестань прикрывать меня за моей спиной, я сам разберусь с Хагеном.",
-      "replyText": "Отлично, Холе. В следующий раз прикрывай себя сам.",
+      "label": "Попросить Эллен перепроверить свидетелей 2023 года",
+      "outgoingText": "Подними все протоколы свидетелей по первому убийству у Акерсельвы. Кто-то тогда соврал.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresCaseId": "case_06_akerselva_echo",
+      "replyText": "Уже в архиве. Если там есть подлог — я его вытащу.",
       "effects": {
-        "ellen": -7,
-        "stress": 5
+        "ellen": 4,
+        "stress": -3
       },
-      "logText": "Харри резко высказался Эллен в SMS."
+      "logText": "Харри попросил Эллен перепроверить старый архив по делу «Эхо Акерсельвы»."
     },
     {
-      "id": "out_waaler_warn",
+      "id": "out_waaler_work_clash",
       "targetThreadId": "waaler",
-      "label": "«Держись подальше от моего дела, Воллер»",
-      "outgoingText": "Ещё раз полезешь в мои папки — разговор будет не в кабинете Хагена.",
-      "replyText": "Нервы сдают, Холе? Береги давление — оно тебе ещё пригодится на дисциплинарной комиссии.",
+      "label": "Убери руки от моих запросов в Крипос",
+      "outgoingText": "Ещё раз залезешь в мои бумаги и очередь Крипос — разговор будет не при Хагене, Воллер.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresWorkProblemContext": true,
+      "replyText": "Нервы сдают, Холе? Зафиксирую эту угрозу на всякий случай.",
       "effects": {
         "stress": 6,
         "reputation": -3
       },
-      "logText": "Харри пригрозил Тому Воллеру по SMS, но тот лишь усмехнулся."
+      "logText": "Харри резко ответил Тому Воллеру после рабочего конфликта."
     },
     {
-      "id": "out_waaler_cold",
+      "id": "out_waaler_case4_clinic",
       "targetThreadId": "waaler",
-      "label": "«Занимайся своими протоколами»",
-      "outgoingText": "Занимайся своими бумагами, Воллер.",
-      "replyText": "О, я всегда занимаюсь своим делом. В отличие от некоторых.",
+      "label": "Откуда ты знал доктора Берга из клиники Фрогнера?",
+      "outgoingText": "Видел твою фамилию в старых приглашениях клиники Фрогнера, Воллер. Случайность?",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresCaseId": "case_04_white_ward",
+      "replyText": "У меня много знакомых среди приличных людей, Харри. Не ищи заговоры там, где просто не тянешь дело.",
       "effects": {
-        "stress": 3
+        "stress": 5,
+        "reputation": 2
       },
-      "logText": "Харри коротко ответил Тому Воллеру."
+      "logText": "Харри задал Тому Воллеру неудобный вопрос о клинике Фрогнера."
+    },
+    {
+      "id": "out_waaler_case6_echo",
+      "targetThreadId": "waaler",
+      "label": "Не мешай вести «Эхо Акерсельвы»",
+      "outgoingText": "Три года назад ты первый требовал списать это дело в архив. Сейчас держись в стороне.",
+      "kind": "ONESHOT",
+      "oneTimeOnly": true,
+      "requiresCaseId": "case_06_akerselva_echo",
+      "replyText": "Как знаешь, старина. Только когда появится третья жертва, отвечать перед прессой будешь ты один.",
+      "effects": {
+        "stress": 7
+      },
+      "logText": "Харри предупредил Тома Воллера не вмешиваться в дело «Эхо Акерсельвы»."
     }
   ],
   "specialEvents": [
@@ -1804,7 +1986,7 @@
           "choices": [
             {
               "id": "wr_c_sneak",
-              "text": "Проскользнуть вдоль стены к бытовке (Бодрость ≥ 45)",
+              "text": "Проскользнуть вдоль стены к бытовке",
               "check": {
                 "stat": "energy",
                 "operator": "GTE",
@@ -1825,7 +2007,9 @@
               },
               "nextNodeId": "wr_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "wr_02_office",
@@ -1840,7 +2024,7 @@
           "choices": [
             {
               "id": "wr_c_grab_clean",
-              "text": "Быстро сфотографировать журнал, забрать квитанцию и уйти через окно (Стресс ≤ 68)",
+              "text": "Быстро сфотографировать журнал, забрать квитанцию и уйти через окно",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -1861,7 +2045,9 @@
               },
               "nextNodeId": "wr_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "wr_02_alarm",
@@ -1876,7 +2062,7 @@
           "choices": [
             {
               "id": "wr_c_badge",
-              "text": "Достать значок и жёстко осадить сторожа (Доверие ≥ 55)",
+              "text": "Достать значок и жёстко осадить сторожа",
               "check": {
                 "stat": "reputation",
                 "operator": "GTE",
@@ -1896,7 +2082,9 @@
               },
               "nextNodeId": "wr_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "wr_end_victory",
@@ -1909,7 +2097,7 @@
             "ellen": 4
           },
           "grantsCaseBonus": true,
-          "logText": "ПОБЕДА: Ночная вылазка на склады принесла важную зацепку (+10 к проверке в деле).",
+          "logText": "ПОБЕДА: Ночная вылазка на склады принесла важную зацепку.",
           "beats": [
             {
               "speakerId": "harry",
@@ -1957,7 +2145,17 @@
             }
           ]
         }
-      ]
+      ],
+      "triggers": {
+        "eventCategory": "INVESTIGATION",
+        "triggerSource": "SMS_LINKED",
+        "minHour": 20,
+        "maxHour": 5,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 18,
+        "expiresAfterMinutes": 180,
+        "requiresDlcCompleted": null
+      }
     },
     {
       "id": "ev_dream_anders",
@@ -1986,7 +2184,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.45
+        "chance": 0.45,
+        "eventCategory": "DREAM",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 0,
+        "maxHour": 11,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 48,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": "dlc_justice"
       },
       "nodes": [
         {
@@ -2022,7 +2228,9 @@
               },
               "nextNodeId": "da_02_kitchen"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "da_02_ivana_reply",
@@ -2037,7 +2245,7 @@
           "choices": [
             {
               "id": "da_c_honest_ivana",
-              "text": "Честно признаться, как страшно было бы потерять их обоих (Ивана ≥ 45)",
+              "text": "Честно признаться, как страшно было бы потерять их обоих",
               "check": {
                 "stat": "ivana",
                 "operator": "GTE",
@@ -2058,7 +2266,9 @@
               },
               "nextNodeId": "da_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "da_02_kitchen",
@@ -2073,7 +2283,7 @@
           "choices": [
             {
               "id": "da_c_channel_work",
-              "text": "Пересилить себя: выпить ледяной воды и выписать мысли по текущему делу (Стресс ≤ 65)",
+              "text": "Пересилить себя: выпить ледяной воды и выписать мысли по текущему делу",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -2094,7 +2304,9 @@
               },
               "nextNodeId": "da_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "da_end_victory",
@@ -2125,7 +2337,7 @@
             "reputation": 4
           },
           "grantsCaseBonus": true,
-          "logText": "ПОБЕДА: Харри справился с кошмаром об Андерсе и нашёл важную зацепку по делу (+10 к проверке).",
+          "logText": "ПОБЕДА: Харри справился с кошмаром об Андерсе и нашёл важную зацепку по делу.",
           "beats": [
             {
               "speakerId": "harry",
@@ -2202,7 +2414,15 @@
           "DRINKING"
         ],
         "maxPhilipRelation": 58,
-        "chance": 0.45
+        "chance": 0.45,
+        "eventCategory": "PHILIP_TIME",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 14,
+        "maxHour": 20,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 20,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -2237,7 +2457,9 @@
               },
               "nextNodeId": "pf_end_defeat_abandon"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "pf_02_principal",
@@ -2255,7 +2477,7 @@
           "choices": [
             {
               "id": "pf_c_diplomatic",
-              "text": "Спокойно зафиксировать травлю, предложить оплатить очки и закрыть вопрос миром (Стресс ≤ 62)",
+              "text": "Спокойно зафиксировать травлю, предложить оплатить очки и закрыть вопрос миром",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -2269,7 +2491,7 @@
             },
             {
               "id": "pf_c_intimidate",
-              "text": "Сверкнуть значком и жёстко прижать мужика за клевету (Доверие ≥ 65)",
+              "text": "Сверкнуть значком и жёстко прижать мужика за клевету",
               "check": {
                 "stat": "reputation",
                 "operator": "GTE",
@@ -2281,7 +2503,9 @@
               "nextNodeId": "pf_end_partial",
               "failNodeId": "pf_end_defeat_scandal"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "pf_end_victory",
@@ -2391,7 +2615,15 @@
           "DRINKING"
         ],
         "maxIvanaRelation": 42,
-        "chance": 0.65
+        "chance": 0.65,
+        "eventCategory": "IVANA_TIME",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 10,
+        "maxHour": 21,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 18,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -2426,7 +2658,9 @@
               },
               "nextNodeId": "ip_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ip_02_talk",
@@ -2441,7 +2675,7 @@
           "choices": [
             {
               "id": "ip_c_promise_real",
-              "text": "Признать страх, пообещать выходить на связь и не закрываться (Стресс ≤ 68)",
+              "text": "Признать страх, пообещать выходить на связь и не закрываться",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -2461,7 +2695,9 @@
               },
               "nextNodeId": "ip_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ip_end_victory",
@@ -2547,7 +2783,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.34
+        "chance": 0.34,
+        "eventCategory": "WORK_PROBLEM",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 9,
+        "maxHour": 18,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 16,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -2591,7 +2835,9 @@
               },
               "nextNodeId": "wc_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "wc_02_office",
@@ -2608,7 +2854,7 @@
           "choices": [
             {
               "id": "wc_c_facts",
-              "text": "Спокойно выложить даты запросов и указать на ошибки самого Воллера (Бодрость ≥ 45)",
+              "text": "Спокойно выложить даты запросов и указать на ошибки самого Воллера",
               "check": {
                 "stat": "energy",
                 "operator": "GTE",
@@ -2622,7 +2868,7 @@
             },
             {
               "id": "wc_c_ellen_vouch",
-              "text": "Сослаться на совместную работу с Эллен (Эллен ≥ 55)",
+              "text": "Сослаться на совместную работу с Эллен",
               "check": {
                 "stat": "ellen",
                 "operator": "GTE",
@@ -2634,7 +2880,9 @@
               "nextNodeId": "wc_end_victory",
               "failNodeId": "wc_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "wc_end_victory",
@@ -2721,7 +2969,15 @@
           "DRINKING"
         ],
         "requiresActiveCase": true,
-        "chance": 0.28
+        "chance": 0.28,
+        "eventCategory": "WORK_PROBLEM",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 9,
+        "maxHour": 19,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 16,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -2742,7 +2998,7 @@
           "choices": [
             {
               "id": "ws_c_check_log",
-              "text": "Проверить журнал регистрации Крипос — поймать Воллера на подмене номеров (Здоровье ≥ 50)",
+              "text": "Проверить журнал регистрации Крипос — поймать Воллера на подмене номеров",
               "check": {
                 "stat": "health",
                 "operator": "GTE",
@@ -2771,7 +3027,9 @@
               },
               "nextNodeId": "ws_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ws_02_escalate",
@@ -2786,7 +3044,7 @@
           "choices": [
             {
               "id": "ws_c_call_chief",
-              "text": "Набрать Хагена при Воллере (Доверие ≥ 60)",
+              "text": "Набрать Хагена при Воллере",
               "check": {
                 "stat": "reputation",
                 "operator": "GTE",
@@ -2806,19 +3064,21 @@
               },
               "nextNodeId": "ws_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ws_end_victory",
           "stageTitle": "Экспертиза возвращена",
           "endingType": "VICTORY",
-          "endingSummary": "Воллер остался с носом, а лаборатория выдала приоритетные результаты (+10 к проверке в деле).",
+          "endingSummary": "Воллер остался с носом, а лаборатория выдала приоритетные результаты.",
           "endingEffects": {
             "reputation": 6,
             "stress": -6
           },
           "grantsCaseBonus": true,
-          "logText": "ПОБЕДА: Харри сорвал саботаж Воллера в Крипос и ускорил экспертизу (+10 к проверке).",
+          "logText": "ПОБЕДА: Харри сорвал саботаж Воллера в Крипос и ускорил экспертизу.",
           "beats": [
             {
               "speakerId": "harry",
@@ -2893,7 +3153,15 @@
           "DRINKING"
         ],
         "maxPhilipRelation": 46,
-        "chance": 0.5
+        "chance": 0.5,
+        "eventCategory": "PHILIP_TIME",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 15,
+        "maxHour": 20,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 20,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -2928,7 +3196,9 @@
               },
               "nextNodeId": "ps_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ps_02_cafe",
@@ -2944,7 +3214,7 @@
           "choices": [
             {
               "id": "ps_c_honest",
-              "text": "Пообещать не врать ему и держаться рядом, даже когда тяжело (Здоровье ≥ 45)",
+              "text": "Пообещать не врать ему и держаться рядом, даже когда тяжело",
               "check": {
                 "stat": "health",
                 "operator": "GTE",
@@ -2964,7 +3234,9 @@
               },
               "nextNodeId": "ps_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ps_end_victory",
@@ -3051,7 +3323,15 @@
           "DRINKING"
         ],
         "maxIvanaRelation": 62,
-        "chance": 0.38
+        "chance": 0.38,
+        "eventCategory": "IVANA_TIME",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 18,
+        "maxHour": 21,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 18,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -3086,7 +3366,9 @@
               },
               "nextNodeId": "ib_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ib_02_evening",
@@ -3116,7 +3398,9 @@
               },
               "nextNodeId": "ib_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ib_end_victory",
@@ -3174,6 +3458,142 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ev_ivana_workday_lunch",
+      "title": "Короткий обед с Иваной",
+      "kind": "FOLLOWUP",
+      "priority": 88,
+      "cooldownHours": 36,
+      "manualTriggerOnly": true,
+      "background": "bg_cafe_diner",
+      "backgroundNight": null,
+      "entryNodeId": "iwl_01",
+      "triggers": {
+        "eventCategory": "IVANA_TIME",
+        "triggerSource": "SMS_LINKED",
+        "minHour": 11,
+        "maxHour": 17,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 18,
+        "expiresAfterMinutes": 120,
+        "allowedSchedules": [
+          {
+            "days": [
+              "WEEKDAY"
+            ],
+            "timeWindows": [
+              "WORK"
+            ]
+          }
+        ],
+        "alcoholStages": [
+          "SOBER",
+          "DRINKING"
+        ],
+        "chance": 1.0
+      },
+      "nodes": [
+        {
+          "id": "iwl_01",
+          "stageTitle": "Пекарня у управления",
+          "beats": [
+            {
+              "speakerId": "ivana",
+              "emotion": "normal",
+              "text": "Ивана ждёт за угловым столиком с двумя чашками чёрного кофе. За окном серая морось, у вас от силы полчаса до следующей встречи в барнехусе."
+            },
+            {
+              "speakerId": "ivana",
+              "emotion": "sad",
+              "text": "«Ты похудел, Харри. И снова смотришь на дверь, как будто ждёшь, что сейчас войдёт Хаген»."
+            }
+          ],
+          "choices": [
+            {
+              "id": "iwl_c_stay",
+              "text": "Перевернуть телефон экраном вниз и провести с ней все полчаса",
+              "check": {
+                "stat": "stress",
+                "operator": "LTE",
+                "threshold": 70
+              },
+              "effects": {
+                "satiety": 28,
+                "energy": -3
+              },
+              "nextNodeId": "iwl_win",
+              "failNodeId": "iwl_part"
+            },
+            {
+              "id": "iwl_c_rush",
+              "text": "Выпить кофе стоя — сослаться на срочный протокол и уйти через пять минут",
+              "effects": {
+                "satiety": 8,
+                "stress": 4
+              },
+              "nextNodeId": "iwl_lose"
+            }
+          ],
+          "endingSummary": "",
+          "logText": ""
+        },
+        {
+          "id": "iwl_win",
+          "stageTitle": "Полчаса тишины",
+          "endingType": "VICTORY",
+          "endingSummary": "Редкий спокойный обед посреди рабочего дня вернул силы обоим.",
+          "endingEffects": {
+            "ivana": 10,
+            "stress": -12,
+            "health": 3
+          },
+          "logText": "ПОБЕДА: Харри вырвался на обед с Иваной и на полчаса забыл о службе.",
+          "beats": [
+            {
+              "speakerId": "ivana",
+              "emotion": "normal",
+              "text": "«Вот видишь, мир не рухнул за тридцать минут. Возвращайся к своему отделу, детектив»."
+            }
+          ]
+        },
+        {
+          "id": "iwl_part",
+          "stageTitle": "На иголках",
+          "endingType": "PARTIAL",
+          "endingSummary": "Пообедали вместе, но Харри не смог полностью отключиться от мыслей о деле.",
+          "endingEffects": {
+            "ivana": 3,
+            "stress": -3
+          },
+          "logText": "Харри пообедал с Иваной, но всю дорогу думал о расследовании.",
+          "beats": [
+            {
+              "speakerId": "ivana",
+              "emotion": "sad",
+              "text": "«Спасибо, что хотя бы пришёл. Вечером постарайся выдохнуть»."
+            }
+          ]
+        },
+        {
+          "id": "iwl_lose",
+          "stageTitle": "Остывший кофе",
+          "endingType": "DEFEAT",
+          "endingSummary": "Ивана осталась одна за столиком с двумя чашками — вечер точно будет холодным.",
+          "endingEffects": {
+            "ivana": -12,
+            "stress": 10
+          },
+          "logText": "ПОРАЖЕНИЕ: Харри сбежал с обеда через пять минут, обидев Ивану.",
+          "beats": [
+            {
+              "speakerId": "ivana",
+              "emotion": "angry",
+              "text": "«Мог бы просто сказать по SMS, что не придёшь. Не трать моё время, Харри»."
+            }
+          ]
+        }
+      ]
     }
   ],
   "weeklyDomesticEvents": [
@@ -3205,7 +3625,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.9
+        "chance": 0.9,
+        "eventCategory": "WEEKLY_DOMESTIC",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 8,
+        "maxHour": 22,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 144,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -3228,7 +3656,7 @@
           "choices": [
             {
               "id": "pl_c_fix_self",
-              "text": "Перекрыть стояк и самому перебрать сифон ключом (Бодрость ≥ 40)",
+              "text": "Перекрыть стояк и самому перебрать сифон ключом",
               "check": {
                 "stat": "energy",
                 "operator": "GTE",
@@ -3257,7 +3685,9 @@
               },
               "nextNodeId": "pl_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "pl_02_landlord",
@@ -3286,7 +3716,9 @@
               },
               "nextNodeId": "pl_end_partial"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "pl_end_victory",
@@ -3297,7 +3729,7 @@
             "stress": -8,
             "health": 3
           },
-          "logText": "БЫТ (ПОБЕДА): Харри сам починил прорвавшую трубу на Софиес гате и помирился с соседями.",
+          "logText": "БЫТ: Харри сам починил прорвавшую трубу на Софиес гате и помирился с соседями.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3334,7 +3766,7 @@
             "energy": -12,
             "reputation": -4
           },
-          "logText": "БЫТ (ПОРАЖЕНИЕ): Потоп на Софиес гате обернулся штрафом, холодной квартирой и скандалом.",
+          "logText": "БЫТ: Потоп на Софиес гате обернулся штрафом, холодной квартирой и скандалом.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3372,7 +3804,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.9
+        "chance": 0.9,
+        "eventCategory": "WEEKLY_DOMESTIC",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 8,
+        "maxHour": 22,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 144,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -3388,7 +3828,7 @@
           "choices": [
             {
               "id": "bh_c_ivana",
-              "text": "Позвонить Иване и честно попросить переночевать у них (Ивана ≥ 50)",
+              "text": "Позвонить Иване и честно попросить переночевать у них",
               "check": {
                 "stat": "ivana",
                 "operator": "GTE",
@@ -3402,7 +3842,7 @@
             },
             {
               "id": "bh_c_repair",
-              "text": "Разобрать конвектор самому — возможно, отошёл контакт (Здоровье ≥ 50)",
+              "text": "Разобрать конвектор самому — возможно, отошёл контакт",
               "check": {
                 "stat": "health",
                 "operator": "GTE",
@@ -3422,7 +3862,9 @@
               },
               "nextNodeId": "bh_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "bh_02_hardware",
@@ -3453,7 +3895,9 @@
               },
               "nextNodeId": "bh_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "bh_end_victory_ivana",
@@ -3467,7 +3911,7 @@
             "stress": -12,
             "satiety": 20
           },
-          "logText": "БЫТ (ПОБЕДА): После поломки обогревателя Харри переждал мороз в тепле у Иваны.",
+          "logText": "БЫТ: После поломки обогревателя Харри переждал мороз в тепле у Иваны.",
           "beats": [
             {
               "speakerId": "ivana",
@@ -3485,7 +3929,7 @@
             "stress": -7,
             "health": 4
           },
-          "logText": "БЫТ (ПОБЕДА): Харри сам починил обогреватель в морозный вечер.",
+          "logText": "БЫТ: Харри сам починил обогреватель в морозный вечер.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3522,7 +3966,7 @@
             "energy": -14,
             "stress": 14
           },
-          "logText": "БЫТ (ПОРАЖЕНИЕ): Харри промёрз всю ночь без обогревателя и сильно простудился.",
+          "logText": "БЫТ: Харри промёрз всю ночь без обогревателя и сильно простудился.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3560,7 +4004,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.9
+        "chance": 0.9,
+        "eventCategory": "WEEKLY_DOMESTIC",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 8,
+        "maxHour": 21,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 144,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -3576,7 +4028,7 @@
           "choices": [
             {
               "id": "ub_c_sort",
-              "text": "Сесть сейчас, перебрать все квитанции и закрыть долг онлайн (Стресс ≤ 70)",
+              "text": "Сесть сейчас, перебрать все квитанции и закрыть долг онлайн",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -3590,7 +4042,7 @@
             },
             {
               "id": "ub_c_ellen",
-              "text": "Попросить Эллен помочь разобраться с бухгалтерией (Эллен ≥ 50)",
+              "text": "Попросить Эллен помочь разобраться с бухгалтерией",
               "check": {
                 "stat": "ellen",
                 "operator": "GTE",
@@ -3611,7 +4063,9 @@
               },
               "nextNodeId": "ub_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ub_02_bank",
@@ -3641,7 +4095,9 @@
               },
               "nextNodeId": "ub_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "ub_end_victory",
@@ -3652,7 +4108,7 @@
             "stress": -10,
             "reputation": 2
           },
-          "logText": "БЫТ (ПОБЕДА): Харри разобрал завал писем и закрыл все просроченные счета.",
+          "logText": "БЫТ: Харри разобрал завал писем и закрыл все просроченные счета.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3688,7 +4144,7 @@
             "reputation": -10,
             "energy": -6
           },
-          "logText": "БЫТ (ПОРАЖЕНИЕ): Просроченные счета Харри дошли до бухгалтерии полиции Осло.",
+          "logText": "БЫТ: Просроченные счета Харри дошли до бухгалтерии полиции Осло.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3726,7 +4182,15 @@
           "SOBER",
           "DRINKING"
         ],
-        "chance": 0.9
+        "chance": 0.9,
+        "eventCategory": "WEEKLY_DOMESTIC",
+        "triggerSource": "AUTONOMOUS",
+        "minHour": 19,
+        "maxHour": 23,
+        "maxPerDayInCategory": 1,
+        "categoryCooldownHours": 144,
+        "expiresAfterMinutes": null,
+        "requiresDlcCompleted": null
       },
       "nodes": [
         {
@@ -3744,7 +4208,7 @@
           "choices": [
             {
               "id": "nn_c_calm",
-              "text": "Спокойно извиниться и погасить конфликт ровным голосом (Стресс ≤ 65)",
+              "text": "Спокойно извиниться и погасить конфликт ровным голосом",
               "check": {
                 "stat": "stress",
                 "operator": "LTE",
@@ -3764,7 +4228,9 @@
               },
               "nextNodeId": "nn_02_push"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "nn_02_push",
@@ -3781,7 +4247,7 @@
           "choices": [
             {
               "id": "nn_c_wrist",
-              "text": "Аккуратно перехватить кисть и вывести его на площадку без синяков (Здоровье ≥ 55)",
+              "text": "Аккуратно перехватить кисть и вывести его на площадку без синяков",
               "check": {
                 "stat": "health",
                 "operator": "GTE",
@@ -3801,7 +4267,9 @@
               },
               "nextNodeId": "nn_end_defeat"
             }
-          ]
+          ],
+          "endingSummary": "",
+          "logText": ""
         },
         {
           "id": "nn_end_victory",
@@ -3812,7 +4280,7 @@
             "stress": -8,
             "reputation": 2
           },
-          "logText": "БЫТ (ПОБЕДА): Харри спокойно разрядил ночной конфликт с соседом снизу.",
+          "logText": "БЫТ: Харри спокойно разрядил ночной конфликт с соседом снизу.",
           "beats": [
             {
               "speakerId": "harry",
@@ -3850,7 +4318,7 @@
             "reputation": -12,
             "ivana": -5
           },
-          "logText": "БЫТ (ПОРАЖЕНИЕ): Конфликт с соседом перерос в драку на лестнице с вызовом полиции.",
+          "logText": "БЫТ: Конфликт с соседом перерос в драку на лестнице с вызовом полиции.",
           "beats": [
             {
               "speakerId": "harry",

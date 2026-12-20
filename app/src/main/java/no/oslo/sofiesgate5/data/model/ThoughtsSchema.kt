@@ -16,6 +16,7 @@ data class ThoughtDef(
     val id: String,
     val text: String,
     val mood: String = "ANY", // ANY, NIGHT, WORK, STRESS, HUNGER, BINGE, REHAB, IVANA, PHILIP, CASE, WAALER
+    val requiresDlcCompleted: String? = null,
     val isCustom: Boolean = false
 )
 

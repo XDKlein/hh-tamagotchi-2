@@ -21,14 +21,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -45,7 +52,8 @@ data class SpriteDisplaySpec(
     val speakerId: String,
     val emotion: String = "normal",
     val npcSilhouette: String? = null,
-    val isSmoking: Boolean = false
+    val isSmoking: Boolean = false,
+    val isGlitching: Boolean = false
 )
 
 @Composable
@@ -53,7 +61,7 @@ fun LiveCharacterSprite(
     assetResolver: AssetResolver,
     spec: SpriteDisplaySpec,
     idleBreathingEnabled: Boolean,
-    spriteHeight: Dp = 390.dp,
+    spriteHeight: Dp = 430.dp,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "sprite_idle")
@@ -66,6 +74,32 @@ fun LiveCharacterSprite(
         ),
         label = "breath_y"
     )
+
+    // Binge glitch micro-bursts on sprite
+    var glitchBurst by remember(spec.isGlitching) { mutableStateOf(false) }
+    var glitchOffsetX by remember(spec.isGlitching) { mutableFloatStateOf(0f) }
+    var glitchOffsetY by remember(spec.isGlitching) { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(spec.isGlitching) {
+        if (!spec.isGlitching) {
+            glitchBurst = false
+            glitchOffsetX = 0f
+            glitchOffsetY = 0f
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(Random.nextLong(1500L, 3600L))
+            glitchBurst = true
+            repeat(Random.nextInt(3, 6)) {
+                glitchOffsetX = (Random.nextFloat() - 0.5f) * 11f
+                glitchOffsetY = (Random.nextFloat() - 0.5f) * 5f
+                delay(Random.nextLong(38L, 70L))
+            }
+            glitchBurst = false
+            glitchOffsetX = 0f
+            glitchOffsetY = 0f
+        }
+    }
 
     Crossfade(
         targetState = spec,
@@ -103,11 +137,48 @@ fun LiveCharacterSprite(
             modifier = Modifier
                 .width(spriteHeight * 0.78f)
                 .height(spriteHeight)
-                .offset(y = breathOffsetDp.dp)
+                .offset(x = glitchOffsetX.dp, y = (breathOffsetDp + glitchOffsetY).dp)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    // Smooth bottom-edge fade so the cropped torso seam is NEVER starkly visible
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Black,
+                                0.86f to Color.Black,
+                                1.0f to Color.Transparent
+                            )
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
         ) {
             if (resolved.drawableResId != 0) {
+                val mainPainter = painterResource(id = resolved.drawableResId)
+                // Chromatic split ghost passes during binge glitch burst
+                if (target.isGlitching && glitchBurst) {
+                    Image(
+                        painter = mainPainter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomCenter,
+                        alpha = 0.36f,
+                        colorFilter = ColorFilter.tint(NoirCrimson, BlendMode.SrcAtop),
+                        modifier = Modifier.fillMaxSize().offset(x = (-6).dp)
+                    )
+                    Image(
+                        painter = mainPainter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomCenter,
+                        alpha = 0.30f,
+                        colorFilter = ColorFilter.tint(Color(0xFF4B8FA1), BlendMode.SrcAtop),
+                        modifier = Modifier.fillMaxSize().offset(x = 6.dp)
+                    )
+                }
                 Image(
-                    painter = painterResource(id = resolved.drawableResId),
+                    painter = mainPainter,
                     contentDescription = resolved.resolvedName,
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.BottomCenter,
@@ -126,7 +197,8 @@ fun LiveCharacterSprite(
                 NoirSilhouetteFallback(
                     assetName = resolved.requestedName,
                     isCrisis = target.emotion.equals("crisis", ignoreCase = true) ||
-                        target.speakerId.equals("waaler", ignoreCase = true)
+                        target.speakerId.equals("waaler", ignoreCase = true) ||
+                        target.isGlitching
                 )
             }
         }
@@ -192,7 +264,7 @@ private fun NoirSilhouetteFallback(
             fontSize = 10.sp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp)
+                .padding(bottom = 36.dp)
                 .background(Color(0xAA121417), RoundedCornerShape(4.dp))
                 .padding(horizontal = 7.dp, vertical = 2.dp)
         )

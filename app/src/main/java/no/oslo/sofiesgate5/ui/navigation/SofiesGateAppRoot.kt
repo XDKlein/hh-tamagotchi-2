@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.core.assets.AssetResolver
+import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.ui.components.SceneOverlaySheet
 import no.oslo.sofiesgate5.ui.screens.CaseFolderScreen
@@ -133,8 +135,10 @@ fun SofiesGateAppRoot(
                         onToggleHideBuiltInEvents = { viewModel.setHideBuiltInEvents(it) },
                         onToggleHideBuiltInSms = { viewModel.setHideBuiltInSms(it) },
                         onToggleHideBuiltInThoughts = { viewModel.setHideBuiltInThoughts(it) },
-                        onImportCustomJson = { uri, kind -> viewModel.importCustomJson(uri, kind) },
+                        onImportCustomJson = { uri, kind, mode -> viewModel.importCustomJson(uri, kind, mode) },
                         onSaveCustomEventJson = { raw -> viewModel.saveCustomEventJsonText(raw) },
+                        onLaunchDlcJustice = { viewModel.switchCampaign(CampaignMode.DLC_JUSTICE) },
+                        onRestartDlcJustice = { viewModel.restartDlcJustice() },
                         onAddCustomThought = { text, mood -> viewModel.addCustomThought(text, mood) },
                         onDeleteCustomThought = { id -> viewModel.deleteCustomThought(id) },
                         onClearCustomContent = { viewModel.clearCustomContent() },
@@ -145,14 +149,13 @@ fun SofiesGateAppRoot(
                         onDebugForceStage = { viewModel.debugForceStage(it) },
                         onDebugSendTestSms = { viewModel.debugSendTestSms() },
                         onDebugTriggerSpecialEvent = { kind -> viewModel.debugTriggerSpecialEvent(kind) },
+                        onDebugToggleDlcCompleted = { viewModel.debugToggleDlcCompleted() },
                         onDebugResetStats = { viewModel.debugResetStats() }
                     )
                 }
             }
             openThread != null -> {
-                val templatesForThread = snapshot.outgoingSmsTemplates.filter {
-                    it.targetThreadId.equals(openThread.threadId, ignoreCase = true)
-                }
+                val templatesForThread = viewModel.getAvailableOutgoingTemplates(openThread.threadId)
                 ChatThreadScreen(
                     thread = openThread,
                     outgoingTemplates = templatesForThread,
@@ -221,6 +224,7 @@ fun SofiesGateAppRoot(
                                 onDeclineOvertime = { viewModel.declineOvertime() },
                                 onCycleThought = { viewModel.cycleHarryThought() },
                                 onAddCustomThought = { text, mood -> viewModel.addCustomThought(text, mood) },
+                                onReturnToMainCampaign = { viewModel.switchCampaign(CampaignMode.MAIN) },
                                 onDismissAlert = { viewModel.dismissPendingAlert() }
                             )
                             BottomTab.CASE -> CaseFolderScreen(
@@ -230,6 +234,9 @@ fun SofiesGateAppRoot(
                                 onApproveOvertime = { viewModel.approveOvertime() },
                                 onDeclineOvertime = { viewModel.declineOvertime() },
                                 onImportCaseJson = { uri -> viewModel.importCustomJson(uri, CustomContentKind.CASE) },
+                                onLaunchDlcJustice = { viewModel.switchCampaign(CampaignMode.DLC_JUSTICE) },
+                                onRestartDlcJustice = { viewModel.restartDlcJustice() },
+                                onReturnToMainCampaign = { viewModel.switchCampaign(CampaignMode.MAIN) },
                                 formatTime = { viewModel.formatTimestamp(it) }
                             )
                             BottomTab.PEOPLE -> PeopleAndSmsScreen(
@@ -257,6 +264,7 @@ fun SofiesGateAppRoot(
                 scene = activeScene,
                 discoveredClueIds = discoveredClueIds,
                 isNightVisual = snapshot.isNightVisual,
+                isBingeGlitchActive = snapshot.gameState.alcoholStage == AlcoholStage.BINGE,
                 idleBreathingEnabled = snapshot.gameState.settings.idleBreathingEnabled,
                 assetResolver = assetResolver,
                 onAdvanceBeat = { viewModel.advanceSceneBeat() },

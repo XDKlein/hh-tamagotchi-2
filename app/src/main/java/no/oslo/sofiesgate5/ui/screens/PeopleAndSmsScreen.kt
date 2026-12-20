@@ -87,7 +87,7 @@ fun PeopleAndSmsScreen(
                     state.pendingInvitations.forEach { inv ->
                         val rem = remainingMinutesUntil(inv.deadlineMillis)
                         Text(
-                            text = "• ${inv.title} — успеть за ${GameViewModel.formatMinutes(rem)} (иначе минус к отношениям)",
+                            text = "• ${inv.title} — осталось ${GameViewModel.formatMinutes(rem)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = NoirTextPrimary
                         )

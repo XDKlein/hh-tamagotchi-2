@@ -27,6 +27,8 @@ fun DebugPanelDialog(
     onForceStage: (AlcoholStage) -> Unit,
     onSendTestSms: () -> Unit,
     onTriggerSpecialEvent: (String) -> Unit,
+    dlcCompleted: Boolean,
+    onToggleDlcCompleted: () -> Unit,
     onResetStats: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -104,6 +106,12 @@ fun DebugPanelDialog(
                 }
                 OutlinedButton(onClick = onSendTestSms, modifier = Modifier.fillMaxWidth()) {
                     Text("Вызвать тестовое SMS", color = NoirTextPrimary)
+                }
+                OutlinedButton(onClick = onToggleDlcCompleted, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (dlcCompleted) "DLC «Справедливость»: пройдено ✓" else "Отметить DLC пройденным",
+                        color = NoirAmber
+                    )
                 }
                 OutlinedButton(onClick = onResetStats, modifier = Modifier.fillMaxWidth()) {
                     Text("Сбросить статы и трезвость", color = NoirTextPrimary)

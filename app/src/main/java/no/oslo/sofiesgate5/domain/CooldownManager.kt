@@ -4,6 +4,7 @@ import no.oslo.sofiesgate5.core.time.AlcoholStage
 import no.oslo.sofiesgate5.core.time.ClockProvider
 import no.oslo.sofiesgate5.core.time.DayType
 import no.oslo.sofiesgate5.core.time.TimeWindow
+import no.oslo.sofiesgate5.core.time.isHourInRange
 import no.oslo.sofiesgate5.core.time.nightCycleKey
 import no.oslo.sofiesgate5.core.time.toDayType
 import no.oslo.sofiesgate5.core.time.toTimeWindow
@@ -28,7 +29,7 @@ class CooldownManager(private val clock: ClockProvider) {
 
         if (state.alcoholStage in action.blockedInStages) {
             val reason = when (state.alcoholStage) {
-                AlcoholStage.BINGE -> "Заблокировано во время запоя"
+                AlcoholStage.BINGE -> "Недоступно в запое"
                 AlcoholStage.REHAB -> "Харри в клинике"
                 else -> "Сейчас недоступно"
             }
@@ -39,6 +40,16 @@ class CooldownManager(private val clock: ClockProvider) {
             return ActionAvailability(false, "Харри спит")
         }
 
+        // Strict hour bounds (e.g. Ivana cafe <= 21:00, Ivana home <= 22:00, Philip <= 20:00)
+        if (!isHourInRange(nowDt.hour, action.minHour, action.maxHour)) {
+            val reason = when {
+                action.maxHour != null && nowDt.hour >= action.maxHour -> "Слишком поздно"
+                action.minHour != null && nowDt.hour < action.minHour -> "Слишком рано"
+                else -> "Неподходящее время"
+            }
+            return ActionAvailability(false, reason)
+        }
+
         val hasWorkLeaveToday = state.workLeaveDateIso == todayIso
         val matchesSchedule = action.allowedSchedules.isEmpty() || action.allowedSchedules.any { rule ->
             dayType in rule.days && window in rule.timeWindows
@@ -47,17 +58,17 @@ class CooldownManager(private val clock: ClockProvider) {
 
         if (!matchesSchedule && !allowedByLeave) {
             val reason = when {
-                window == TimeWindow.WORK && dayType == DayType.WEEKDAY -> "Недоступно в рабочие часы (09:00–18:00)"
-                window == TimeWindow.NIGHT -> "Ночное время (23:00–07:00)"
-                action.category == "NIGHT" -> "Доступно только ночью (23:00–07:00)"
-                else -> "Недоступно в это время суток"
+                window == TimeWindow.WORK && dayType == DayType.WEEKDAY -> "Рабочая смена"
+                window == TimeWindow.NIGHT -> "Ночное время"
+                action.category == "NIGHT" -> "Только ночью"
+                else -> "Неподходящее время"
             }
             return ActionAvailability(false, reason)
         }
 
         for ((contact, minVal) in action.minRelations) {
             if (state.relationFor(contact) < minVal) {
-                return ActionAvailability(false, "Нужны лучшие отношения ($minVal+)")
+                return ActionAvailability(false, "Недостаточно доверия")
             }
         }
 
@@ -86,7 +97,7 @@ class CooldownManager(private val clock: ClockProvider) {
             }
             CooldownType.NIGHT_CYCLE -> {
                 if (record.lastUsedNightCycleKey == nowDt.nightCycleKey()) {
-                    ActionAvailability(false, "Уже использовано этой ночью")
+                    ActionAvailability(false, "Уже было этой ночью")
                 } else {
                     ActionAvailability(true)
                 }

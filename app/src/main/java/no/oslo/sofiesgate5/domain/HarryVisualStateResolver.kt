@@ -17,7 +17,8 @@ data class HarryVisualState(
     val isSmokingVisual: Boolean,
     val locationShort: String,
     val statusShort: String,
-    val severity: VisualSeverity
+    val severity: VisualSeverity,
+    val isGlitching: Boolean = false
 )
 
 enum class VisualSeverity { CALM, TENSE, CRITICAL }
@@ -25,7 +26,8 @@ enum class VisualSeverity { CALM, TENSE, CRITICAL }
 class HarryVisualStateResolver(private val clock: ClockProvider) {
 
     fun resolve(state: GameState): HarryVisualState {
-        val dt = clock.nowDateTime(state.debugOffsetMillis)
+        val nowMillis = clock.nowMillis(state.debugOffsetMillis)
+        val dt = clock.dateTimeAt(nowMillis)
         val isNight = dt.isNightVisual()
         val window = dt.toTimeWindow()
         val dayType = dt.dayOfWeek.toDayType()
@@ -41,8 +43,9 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                 harryEmotion = if (state.stress > 60) "crisis" else "sad",
                 isSmokingVisual = false,
                 locationShort = "Клиника",
-                statusShort = "Восстановление (${state.rehabCheckpointsDone}/3)",
-                severity = VisualSeverity.CRITICAL
+                statusShort = "Восстановление ${state.rehabCheckpointsDone}/3",
+                severity = VisualSeverity.CRITICAL,
+                isGlitching = false
             )
         }
 
@@ -55,7 +58,8 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                 isSmokingVisual = state.isSmoking,
                 locationShort = "Запой",
                 statusShort = "Не отвечает",
-                severity = VisualSeverity.CRITICAL
+                severity = VisualSeverity.CRITICAL,
+                isGlitching = true
             )
         }
 
@@ -68,7 +72,8 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                 isSmokingVisual = false,
                 locationShort = "Софиес гате",
                 statusShort = "Спит",
-                severity = VisualSeverity.CALM
+                severity = VisualSeverity.CALM,
+                isGlitching = false
             )
         }
 
@@ -86,6 +91,22 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
             else -> VisualSeverity.CALM
         }
 
+        // Persistent location override: stay in interrogation room, cafe with Ivana, gym, hockey arena, etc.
+        val override = state.locationOverride
+        if (override != null && nowMillis < override.expiresAtMillis) {
+            return HarryVisualState(
+                backgroundDay = override.backgroundDay,
+                backgroundNight = override.backgroundNight,
+                isNightVisual = isNight,
+                harryEmotion = emotion,
+                isSmokingVisual = emotion == "smoking",
+                locationShort = override.locationShort,
+                statusShort = override.statusShort,
+                severity = severity,
+                isGlitching = false
+            )
+        }
+
         return if (onDuty || workingOvertime) {
             HarryVisualState(
                 backgroundDay = "bg_office_day",
@@ -101,7 +122,8 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                     state.isSmoking -> "Курит у окна"
                     else -> "На смене"
                 },
-                severity = severity
+                severity = severity,
+                isGlitching = false
             )
         } else {
             HarryVisualState(
@@ -117,7 +139,8 @@ class HarryVisualStateResolver(private val clock: ClockProvider) {
                     window == TimeWindow.NIGHT -> "Бессонница"
                     else -> "Дома"
                 },
-                severity = severity
+                severity = severity,
+                isGlitching = false
             )
         }
     }

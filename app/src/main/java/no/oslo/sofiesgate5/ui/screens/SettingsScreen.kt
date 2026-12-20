@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import no.oslo.sofiesgate5.BuildConfig
 import no.oslo.sofiesgate5.core.time.AlcoholStage
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.data.storage.CustomContentKind
 import no.oslo.sofiesgate5.data.storage.CustomContentManager
 import no.oslo.sofiesgate5.ui.components.AddThoughtDialog
@@ -62,8 +63,10 @@ fun SettingsScreen(
     onToggleHideBuiltInEvents: (Boolean) -> Unit,
     onToggleHideBuiltInSms: (Boolean) -> Unit,
     onToggleHideBuiltInThoughts: (Boolean) -> Unit,
-    onImportCustomJson: (Uri, CustomContentKind) -> Unit,
+    onImportCustomJson: (Uri, CustomContentKind, CampaignMode) -> Unit,
     onSaveCustomEventJson: (String) -> Boolean,
+    onLaunchDlcJustice: () -> Unit,
+    onRestartDlcJustice: () -> Unit,
     onAddCustomThought: (String, String) -> Boolean,
     onDeleteCustomThought: (String) -> Unit,
     onClearCustomContent: () -> Unit,
@@ -74,6 +77,7 @@ fun SettingsScreen(
     onDebugForceStage: (AlcoholStage) -> Unit,
     onDebugSendTestSms: () -> Unit,
     onDebugTriggerSpecialEvent: (String) -> Unit,
+    onDebugToggleDlcCompleted: () -> Unit,
     onDebugResetStats: () -> Unit
 ) {
     val state = snapshot.gameState
@@ -86,19 +90,35 @@ fun SettingsScreen(
 
     val importCaseLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.CASE) }
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.CASE, CampaignMode.MAIN) }
 
     val importEventsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.DAILY_EVENTS) }
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.DAILY_EVENTS, CampaignMode.MAIN) }
 
     val importMessagesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.MESSAGES_POOL) }
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.MESSAGES_POOL, CampaignMode.MAIN) }
 
     val importThoughtsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.THOUGHTS) }
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.THOUGHTS, CampaignMode.MAIN) }
+
+    val importDlcCaseLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.CASE, CampaignMode.DLC_JUSTICE) }
+
+    val importDlcEventsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.DAILY_EVENTS, CampaignMode.DLC_JUSTICE) }
+
+    val importDlcMessagesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.MESSAGES_POOL, CampaignMode.DLC_JUSTICE) }
+
+    val importDlcThoughtsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportCustomJson(uri, CustomContentKind.THOUGHTS, CampaignMode.DLC_JUSTICE) }
 
     val exportSaveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -116,6 +136,8 @@ fun SettingsScreen(
             onForceStage = onDebugForceStage,
             onSendTestSms = onDebugSendTestSms,
             onTriggerSpecialEvent = onDebugTriggerSpecialEvent,
+            dlcCompleted = snapshot.campaignMeta.dlcJusticeCompleted,
+            onToggleDlcCompleted = onDebugToggleDlcCompleted,
             onResetStats = onDebugResetStats,
             onDismiss = { showDebugDialog = false }
         )
@@ -404,6 +426,84 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // 4.5 DLC: Justice content management
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NoirCard)
+                        .border(1.dp, NoirAmber.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val statusStr = if (snapshot.campaignMeta.dlcJusticeCompleted) "пройдено" else "не пройдено"
+                    Text("DLC: СПРАВЕДЛИВОСТЬ • $statusStr", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                    Text(
+                        text = "Загружено файлов для DLC: ${snapshot.dlcCustomFilesCount}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NoirTextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onLaunchDlcJustice,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Открыть DLC", style = MaterialTheme.typography.labelSmall, color = NoirAmber)
+                        }
+                        OutlinedButton(
+                            onClick = onRestartDlcJustice,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Сбросить DLC", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { importDlcCaseLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Дело DLC", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                        }
+                        OutlinedButton(
+                            onClick = { importDlcEventsLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Ивенты DLC", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { importDlcMessagesLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("SMS DLC", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
+                        }
+                        OutlinedButton(
+                            onClick = { importDlcThoughtsLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Мысли DLC", style = MaterialTheme.typography.labelSmall, color = NoirTextPrimary)
                         }
                     }
                 }

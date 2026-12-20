@@ -32,6 +32,8 @@ data class PoolMessageDef(
 @Serializable
 data class PoolMessageTriggers(
     val triggerTag: String? = null,
+    val minHour: Int? = null,
+    val maxHour: Int? = null,
     val allowedSchedules: List<ScheduleRule> = emptyList(),
     val alcoholStages: List<AlcoholStage> = AlcoholStage.entries,
     val minRelation: Int? = null,

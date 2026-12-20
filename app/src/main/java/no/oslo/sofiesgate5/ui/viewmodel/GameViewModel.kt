@@ -17,6 +17,8 @@ import no.oslo.sofiesgate5.core.time.TimeWindow
 import no.oslo.sofiesgate5.core.time.russianLabel
 import no.oslo.sofiesgate5.core.time.russianShort
 import no.oslo.sofiesgate5.core.time.toTimeWindow
+import no.oslo.sofiesgate5.data.model.CampaignMeta
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.data.model.CaseChoiceDef
 import no.oslo.sofiesgate5.data.model.CaseDefinition
 import no.oslo.sofiesgate5.data.model.CaseNodeDef
@@ -105,6 +107,8 @@ data class HomeActionUi(
 
 data class MainUiSnapshot(
     val gameState: GameState,
+    val campaignMeta: CampaignMeta,
+    val activeCampaign: CampaignMode,
     val visualState: HarryVisualState,
     val formattedClockHeader: String,
     val isNightVisual: Boolean,
@@ -119,10 +123,10 @@ data class MainUiSnapshot(
     val nextAvailableCaseTitle: String?,
     val totalCasesAvailable: Int,
     val customCounts: CustomContentCounts,
+    val dlcCustomFilesCount: Int,
     val bingeStatus: BingeStatusInfo?,
     val rehabStatus: RehabStatusInfo?,
     val pendingSpecialEvent: SpecialEventDef?,
-    val outgoingSmsTemplates: List<OutgoingSmsTemplateDef>,
     val currentThought: ThoughtDef? = null,
     val totalThoughtsCount: Int = 0,
     val userCustomThoughts: List<ThoughtDef> = emptyList(),
@@ -165,6 +169,11 @@ class GameViewModel(
             }
         }
         viewModelScope.launch {
+            gameRepository.campaignMeta.collect {
+                refreshSnapshot()
+            }
+        }
+        viewModelScope.launch {
             var tickCounter = 0
             while (isActive) {
                 delay(30_000L)
@@ -183,9 +192,16 @@ class GameViewModel(
     }
 
     private fun pickContextualThought(state: GameState, excludeId: String?): ThoughtDef? {
-        val rawAll = contentRepository.getBundle().thoughts
-        val all = if (state.settings.hideBuiltInThoughts) rawAll.filter { it.isCustom } else rawAll
-        if (all.isEmpty()) return null
+        val mode = gameRepository.activeMode
+        val meta = gameRepository.campaignMeta.value
+        val rawAll = contentRepository.getBundle(mode).thoughts
+        val unlocked = rawAll.filter { th ->
+            val req = th.requiresDlcCompleted
+            val dlcOk = req.isNullOrBlank() || (req.equals("dlc_justice", true) && meta.dlcJusticeCompleted)
+            val customOk = !state.settings.hideBuiltInThoughts || th.isCustom
+            dlcOk && customOk
+        }
+        if (unlocked.isEmpty()) return null
 
         val dt = clock.nowDateTime(state.debugOffsetMillis)
         val window = dt.toTimeWindow()
@@ -214,14 +230,38 @@ class GameViewModel(
             }
         }
 
-        val matching = all.filter { it.mood.uppercase() in allowedMoods }
-        val poolBase = if (matching.isNotEmpty()) matching else all
+        val matching = unlocked.filter { it.mood.uppercase() in allowedMoods }
+        val poolBase = if (matching.isNotEmpty()) matching else unlocked
         val filtered = if (poolBase.size > 1 && excludeId != null) {
             poolBase.filterNot { it.id == excludeId }
         } else {
             poolBase
         }
         return filtered[Random.nextInt(filtered.size)]
+    }
+
+    fun switchCampaign(target: CampaignMode) {
+        _activeScene.value = null
+        _openSmsThreadId.value = null
+        _settingsOpen.value = false
+        val newState = gameRepository.switchCampaign(target)
+        _currentThought.value = pickContextualThought(newState, excludeId = null)
+        _statusToast.value = if (target == CampaignMode.DLC_JUSTICE) {
+            "Открыто дополнение «Справедливость»."
+        } else {
+            "Возврат в основную кампанию."
+        }
+        refreshSnapshot()
+    }
+
+    fun restartDlcJustice() {
+        _activeScene.value = null
+        _openSmsThreadId.value = null
+        _settingsOpen.value = false
+        val fresh = gameRepository.restartDlcJustice()
+        _currentThought.value = pickContextualThought(fresh, excludeId = null)
+        _statusToast.value = "Дополнение «Справедливость» начато заново."
+        refreshSnapshot()
     }
 
     fun openSettings() {
@@ -244,7 +284,7 @@ class GameViewModel(
         val report = customContentManager.addUserThought(rawText, moodCode)
         if (report.success) {
             contentRepository.invalidateCache()
-            val bundle = contentRepository.getBundle(forceReload = true)
+            val bundle = contentRepository.getBundle(gameRepository.activeMode, forceReload = true)
             val created = bundle.thoughts.firstOrNull { it.id == report.importedId }
             if (created != null) {
                 _currentThought.value = created
@@ -259,7 +299,7 @@ class GameViewModel(
         val removed = customContentManager.deleteUserThought(thoughtId)
         if (removed) {
             contentRepository.invalidateCache()
-            contentRepository.getBundle(forceReload = true)
+            contentRepository.getBundle(gameRepository.activeMode, forceReload = true)
             if (_currentThought.value?.id == thoughtId) {
                 _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
             }
@@ -269,17 +309,19 @@ class GameViewModel(
     }
 
     private fun buildSnapshot(state: GameState): MainUiSnapshot {
+        val mode = gameRepository.activeMode
+        val meta = gameRepository.campaignMeta.value
         val dt = clock.nowDateTime(state.debugOffsetMillis)
         val header = "${dt.dayOfWeek.russianShort()}, ${dt.format(timeFormatter)} • ${dt.toTimeWindow().russianLabel()}"
         val visual = visualStateResolver.resolve(state)
-        val bundle = contentRepository.getBundle()
+        val bundle = contentRepository.getBundle(mode)
         val actions = bundle.dailyEvents.actions.map { act ->
             HomeActionUi(
                 action = act,
                 availability = gameRepository.cooldownManager.checkAvailability(act, state)
             )
         }
-        val activeCaseDef = state.activeCase?.let { contentRepository.findCaseById(it.caseId) }
+        val activeCaseDef = state.activeCase?.let { contentRepository.findCaseById(it.caseId, mode) }
         val caseWaitMinutes = gameRepository.remainingCaseWaitMinutes(state)
         val caseTimerFrozen = state.activeCase?.timerFrozen == true && caseWaitMinutes > 0L
         val caseOvertimeActive = state.activeCase?.isOvertimeApprovedForCurrentStep() == true &&
@@ -290,7 +332,7 @@ class GameViewModel(
         val isCaseStepReady = state.activeCase?.pendingNodeEntry == true && caseWaitMinutes <= 0L
 
         val closedIds = state.closedCases.map { it.caseId }.toSet()
-        val nextUnplayed = if (state.activeCase == null) contentRepository.nextUnplayedCase(closedIds) else null
+        val nextUnplayed = if (state.activeCase == null) contentRepository.nextUnplayedCase(closedIds, mode) else null
         val bingeStatus = if (state.alcoholStage == AlcoholStage.BINGE) {
             gameRepository.getBingeStatus(state)
         } else null
@@ -301,6 +343,8 @@ class GameViewModel(
 
         return MainUiSnapshot(
             gameState = state,
+            campaignMeta = meta,
+            activeCampaign = mode,
             visualState = visual,
             formattedClockHeader = header,
             isNightVisual = visual.isNightVisual,
@@ -315,10 +359,10 @@ class GameViewModel(
             nextAvailableCaseTitle = nextUnplayed?.title,
             totalCasesAvailable = bundle.cases.size,
             customCounts = customContentManager.getCounts(),
+            dlcCustomFilesCount = customContentManager.getDlcCustomFilesCount(CampaignMode.DLC_JUSTICE),
             bingeStatus = bingeStatus,
             rehabStatus = rehabStatus,
             pendingSpecialEvent = pendingSpecial,
-            outgoingSmsTemplates = bundle.dailyEvents.outgoingSmsTemplates,
             currentThought = _currentThought.value,
             totalThoughtsCount = bundle.thoughts.size,
             userCustomThoughts = customContentManager.loadUserThoughts(),
@@ -328,6 +372,9 @@ class GameViewModel(
             statusToast = _statusToast.value
         )
     }
+
+    fun getAvailableOutgoingTemplates(threadId: String): List<OutgoingSmsTemplateDef> =
+        gameRepository.getAvailableOutgoingTemplates(threadId)
 
     fun syncNow() {
         gameRepository.syncRealTime()
@@ -343,16 +390,16 @@ class GameViewModel(
     fun approveOvertime() {
         val (_, newlyApproved) = gameRepository.approveOvertimeToday()
         _statusToast.value = if (newlyApproved) {
-            "Сверхурочная смена активирована: Бодрость -10, Стресс +12, Ивана -6. Таймер запущен."
+            "Сверхурочная смена активирована — таймер запущен."
         } else {
-            "Сверхурочная смена уже активна — таймер идёт."
+            "Сверхурочная смена уже активна."
         }
         refreshSnapshot()
     }
 
     fun declineOvertime() {
         gameRepository.declineOvertimeToday()
-        _statusToast.value = "Таймер дела заморожен до 09:00 следующего рабочего дня."
+        _statusToast.value = "Таймер дела заморожен до 09:00."
         refreshSnapshot()
     }
 
@@ -374,7 +421,7 @@ class GameViewModel(
 
     fun startDailyAction(actionId: String) {
         val state = gameRepository.syncRealTime()
-        val bundle = contentRepository.getBundle()
+        val bundle = contentRepository.getBundle(gameRepository.activeMode)
         val action = bundle.dailyEvents.actions.firstOrNull { it.id == actionId } ?: return
         val avail = gameRepository.cooldownManager.checkAvailability(action, state)
         if (!avail.isAvailable) {
@@ -472,11 +519,11 @@ class GameViewModel(
             gameRepository.startNextAvailableCase()
             gameRepository.state.value.activeCase
         } ?: run {
-            _statusToast.value = "Все доступные дела закрыты. Импортируй новое дело (.json)!"
+            _statusToast.value = "Все доступные дела закрыты."
             refreshSnapshot()
             return
         }
-        val caseDef = contentRepository.findCaseById(active.caseId) ?: run {
+        val caseDef = contentRepository.findCaseById(active.caseId, gameRepository.activeMode) ?: run {
             _statusToast.value = "Файл активного дела не найден."
             refreshSnapshot()
             return
@@ -484,7 +531,7 @@ class GameViewModel(
 
         val entryResult = gameRepository.openOrEnterCurrentCaseNode()
         if (entryResult.nextNode == null && entryResult.waitMinutes > 0) {
-            val suffix = if (entryResult.timerFrozen) " (заморожен до 09:00 или сверхурочной)" else ""
+            val suffix = if (entryResult.timerFrozen) " — пауза до 09:00 или сверхурочной" else ""
             _statusToast.value = "До следующего этапа: ${formatMinutes(entryResult.waitMinutes.toLong())}$suffix."
             refreshSnapshot()
             return
@@ -504,31 +551,31 @@ class GameViewModel(
         val before = gameRepository.state.value.activeCase
         val afterState = gameRepository.startNextAvailableCase()
         if (before == null && afterState.activeCase != null) {
-            val title = contentRepository.findCaseById(afterState.activeCase.caseId)?.title ?: ""
+            val title = contentRepository.findCaseById(afterState.activeCase.caseId, gameRepository.activeMode)?.title ?: ""
             _statusToast.value = "Открыто новое дело: «$title»"
             openActiveCaseScene()
         } else {
-            _statusToast.value = "Нет новых нераскрытых дел — можно импортировать свой .json."
+            _statusToast.value = "Нет новых нераскрытых дел."
             refreshSnapshot()
         }
     }
 
-    fun importCustomJson(uri: Uri, kind: CustomContentKind) {
-        val report = customContentManager.importFromUri(uri, kind)
+    fun importCustomJson(uri: Uri, kind: CustomContentKind, targetMode: CampaignMode = gameRepository.activeMode) {
+        val report = customContentManager.importFromUri(uri, kind, targetMode)
         if (report.success) {
             contentRepository.invalidateCache()
-            contentRepository.getBundle(forceReload = true)
+            contentRepository.getBundle(targetMode, forceReload = true)
             gameRepository.syncRealTime()
         }
         _statusToast.value = report.message
         refreshSnapshot()
     }
 
-    fun saveCustomEventJsonText(rawJson: String): Boolean {
-        val report = customContentManager.importRawJsonText(rawJson, CustomContentKind.DAILY_EVENTS)
+    fun saveCustomEventJsonText(rawJson: String, targetMode: CampaignMode = gameRepository.activeMode): Boolean {
+        val report = customContentManager.importRawJsonText(rawJson, CustomContentKind.DAILY_EVENTS, targetMode)
         if (report.success) {
             contentRepository.invalidateCache()
-            contentRepository.getBundle(forceReload = true)
+            contentRepository.getBundle(targetMode, forceReload = true)
             gameRepository.syncRealTime()
         }
         _statusToast.value = report.message
@@ -539,7 +586,7 @@ class GameViewModel(
     fun clearCustomContent() {
         val count = customContentManager.clearAllCustomContent()
         contentRepository.invalidateCache()
-        contentRepository.getBundle(forceReload = true)
+        contentRepository.getBundle(gameRepository.activeMode, forceReload = true)
         _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
         _statusToast.value = if (count > 0) "Удалено пользовательских JSON файлов: $count." else "Пользовательских файлов нет."
         refreshSnapshot()
@@ -577,7 +624,7 @@ class GameViewModel(
             _settingsOpen.value = false
             _statusToast.value = "Сохранение успешно загружено."
         } else {
-            _statusToast.value = "Повреждённый или неверный файл сохранения: ${imported.exceptionOrNull()?.localizedMessage ?: "ошибка JSON"}."
+            _statusToast.value = "Повреждённый или неверный файл сохранения."
         }
         refreshSnapshot()
     }
@@ -631,7 +678,7 @@ class GameViewModel(
 
     fun chooseMicrosceneOption(choice: MicrosceneChoiceDef) {
         val current = _activeScene.value as? ActiveSceneUi.Microscene ?: return
-        gameRepository.applyMicrosceneChoice(current.actionId, choice)
+        gameRepository.applyMicrosceneChoice(current.actionId, current.scene, choice)
         val summary = choice.effects.formatRussianSummary()
         if (choice.followUpBeat != null) {
             _activeScene.value = current.copy(
@@ -657,6 +704,9 @@ class GameViewModel(
                 caseJustClosed = result.caseJustClosed,
                 statSummary = result.appliedEffectsSummary.ifBlank { null }
             )
+            if (result.caseJustClosed && gameRepository.activeMode == CampaignMode.DLC_JUSTICE) {
+                _statusToast.value = "DLC «Справедливость» пройдено. Новые воспоминания разблокированы в основной игре."
+            }
         } else if (result.waitMinutes > 0) {
             _activeScene.value = current.copy(
                 banner = result.outcomeBanner,
@@ -696,7 +746,7 @@ class GameViewModel(
         val current = _activeScene.value as? ActiveSceneUi.SpecialEventScene ?: return
         val outcome = gameRepository.applySpecialEventChoice(current.event, choice)
         val checkBanner = if (outcome.checkExecuted) {
-            if (outcome.checkPassed) "Проверка пройдена." else "Проверка провалена — ситуация обостряется."
+            if (outcome.checkPassed) "Проверка пройдена." else "Ситуация пошла хуже."
         } else null
 
         if (outcome.nextNode != null) {
@@ -750,10 +800,12 @@ class GameViewModel(
             refreshSnapshot()
             return
         }
-        gameRepository.sendOutgoingSms(template)
+        val res = gameRepository.sendOutgoingSms(template)
         val summary = template.effects.formatRussianSummary()
         _statusToast.value = when {
-            !template.triggersEventId.isNullOrBlank() -> "Сообщение отправлено. Запланировано событие!"
+            !template.triggersEventId.isNullOrBlank() -> "Сообщение отправлено. Появилось новое событие."
+            res.delayedReplyScheduled -> "Сообщение отправлено. Собеседник сейчас не отвечает."
+            res.sarcasmTriggered -> null
             summary.isNotBlank() -> summary
             else -> "Сообщение отправлено."
         }
@@ -764,8 +816,8 @@ class GameViewModel(
         gameRepository.replyToSms(threadId, messageId, reply)
         val summary = reply.effects.formatRussianSummary()
         _statusToast.value = when {
-            reply.createsInvitation != null -> "Договорённость записана: не забудь выполнить вовремя."
-            !reply.triggersEventId.isNullOrBlank() -> "Ответ отправлен — скоро появится событие."
+            reply.createsInvitation != null -> "Договорённость записана."
+            !reply.triggersEventId.isNullOrBlank() -> "Ответ отправлен — появилось событие."
             summary.isNotBlank() -> summary
             else -> null
         }
@@ -822,7 +874,7 @@ class GameViewModel(
 
     fun debugResetCooldowns() {
         gameRepository.debugResetCooldowns()
-        _statusToast.value = "Кулдауны, лимиты SMS и таймер дела сброшены"
+        _statusToast.value = "Кулдауны, лимиты и таймеры сброшены"
         refreshSnapshot()
     }
 
@@ -834,7 +886,7 @@ class GameViewModel(
 
     fun debugSendTestSms() {
         gameRepository.debugTriggerPoolSms()
-        _statusToast.value = "Запущен триггер входящего SMS из пула"
+        _statusToast.value = "Запущен триггер входящего SMS"
         refreshSnapshot()
     }
 
@@ -842,14 +894,25 @@ class GameViewModel(
         val before = gameRepository.state.value.pendingSpecialEventId
         val after = gameRepository.debugTriggerSpecialEvent(kind)
         if (after.pendingSpecialEventId == null || (after.pendingSpecialEventId == before && before == null)) {
-            _statusToast.value = "Нет доступных ивентов типа $kind (проверь флаг «Скрыть встроенные»)."
+            _statusToast.value = "Нет доступных ивентов этого типа."
         } else {
             _statusToast.value = when (kind) {
                 "RIVAL" -> "Событие Воллера поставлено в очередь"
                 "DREAM" -> "Дурной сон поставлен в очередь"
-                "WEEKLY_DOMESTIC" -> "Недельная бытовая проблема поставлена в очередь"
-                else -> "Проблемный ивент поставлен в очередь"
+                "WEEKLY_DOMESTIC" -> "Бытовая проблема поставлена в очередь"
+                else -> "Ивент поставлен в очередь"
             }
+        }
+        refreshSnapshot()
+    }
+
+    fun debugToggleDlcCompleted() {
+        val nowDone = gameRepository.debugToggleDlcCompleted()
+        _currentThought.value = pickContextualThought(gameRepository.state.value, excludeId = null)
+        _statusToast.value = if (nowDone) {
+            "DLC «Справедливость» отмечено пройденным — сон и мысли разблокированы."
+        } else {
+            "Флаг прохождения DLC снят — сон и мысли снова скрыты."
         }
         refreshSnapshot()
     }

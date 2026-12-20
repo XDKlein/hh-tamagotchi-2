@@ -23,6 +23,8 @@ data class GameState(
     val sleepStartedAtMillis: Long = 0L,
     val wokeUpFromSleepAtMillis: Long = 0L,
 
+    val locationOverride: LocationOverrideState? = null,
+
     val workLeaveDateIso: String? = null,
     val overtimeWorkedDateIso: String? = null,
 
@@ -44,14 +46,23 @@ data class GameState(
     val firedPoolMessageIds: Map<String, Long> = emptyMap(),
     val firedCaseMessageIds: List<String> = emptyList(),
     val scheduledCaseMessages: List<ScheduledCaseMessage> = emptyList(),
+    val scheduledDelayedReplies: List<ScheduledDelayedReply> = emptyList(),
     val lastPoolSmsMillis: Long = 0L,
     val dailySmsCategoryDates: Map<String, String> = emptyMap(),
     val pendingInvitations: List<PendingInvitation> = emptyList(),
     val outgoingSmsCooldowns: Map<String, Long> = emptyMap(),
+    val usedOneShotOutgoingSmsIds: List<String> = emptyList(),
+    val dailySweetSmsCounts: Map<String, Int> = emptyMap(),
+    val dailySweetSmsDateIso: String? = null,
+    val waalerContextUntilMillis: Long = 0L,
 
     val scheduledEvents: List<ScheduledEventItem> = emptyList(),
     val pendingSpecialEventId: String? = null,
+    val pendingSpecialEventExpiresAtMillis: Long = 0L,
     val firedSpecialEventIds: Map<String, Long> = emptyMap(),
+    val dailyEventCategoryCounts: Map<String, Int> = emptyMap(),
+    val dailyEventCategoryDateIso: String? = null,
+    val eventCategoryLastFiredMillis: Map<String, Long> = emptyMap(),
     val lastAutonomousEventMillis: Long = 0L,
     val lastWeeklyDomesticWeekKey: String? = null,
 
@@ -102,6 +113,26 @@ data class GameState(
         thread.messages.count { it.isFromContact && !it.isRead }
     }
 }
+
+@Serializable
+data class LocationOverrideState(
+    val backgroundDay: String,
+    val backgroundNight: String? = null,
+    val locationShort: String,
+    val statusShort: String,
+    val expiresAtMillis: Long
+)
+
+@Serializable
+data class ScheduledDelayedReply(
+    val id: String,
+    val threadId: String,
+    val contactName: String,
+    val senderId: String,
+    val silhouette: String? = null,
+    val text: String,
+    val deliverAtMillis: Long
+)
 
 @Serializable
 data class PendingInvitation(

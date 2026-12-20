@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "contentType": "case",
+  "id": "dlc_case_justice_anders",
+  "order": 1,
+  "title": "Справедливость",
+  "subtitle": "Дом на окраине Осло",
+  "synopsis": "В собственном доме убит Андерс — бывший муж Иваны. Убийцы действовали хладнокровно и оставили идеологический след. В тот день Ивана и Филипп были с Харри — и это, возможно, спасло им жизнь.",
+  "entryNodeId": "j_n01_call",
+  "insightProcConfig": {
+    "chance": 0.08,
+    "conditionMode": "OR",
+    "minStress": 82,
+    "allowedStages": [
+      "DRINKING",
+      "BINGE"
+    ],
+    "minCluesRequired": 2
+  },
+  "npcs": [
+    {
+      "id": "anders",
+      "displayName": "Андерс",
+      "role": "Погибший",
+      "silhouette": "npc_male"
+    },
+    {
+      "id": "brother_elder",
+      "displayName": "Старший брат",
+      "role": "Подозреваемый",
+      "silhouette": "npc_unknown"
+    },
+    {
+      "id": "chief_hagen",
+      "displayName": "Гуннар Хаген",
+      "role": "Начальник убойного отдела",
+      "silhouette": "npc_official"
+    }
+  ],
+  "initialClueIds": [
+    "j_clue_note"
+  ],
+  "clueCatalog": [
+    {
+      "id": "j_clue_note",
+      "title": "Вырезка из городской газеты",
+      "description": "На столе Андерса оставлена вырезка с его резким комментарием о мигрантах. Край бумаги помечен чёрным маркером.",
+      "category": "EVIDENCE"
+    },
+    {
+      "id": "j_clue_alibi",
+      "title": "Показания соседей",
+      "description": "Двое мужчин в тёмных куртках ждали у подъезда с полудня. Ушли ровно в тот час, когда Андерс остался один.",
+      "category": "TESTIMONY"
+    },
+    {
+      "id": "j_clue_brothers",
+      "title": "Сводка Крипос по братьям",
+      "description": "Почерк совпадает с двумя нападениями в прошлом месяце — за ними стоят двое братьев, охотящихся на авторов радикальных публикаций.",
+      "category": "FORENSIC"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sms_dlc_ellen_match",
+      "threadId": "ellen",
+      "senderId": "ellen",
+      "senderName": "Эллен",
+      "silhouette": "npc_female",
+      "triggerNodeId": "j_n01_call",
+      "delayMinutes": 10,
+      "importance": "URGENT",
+      "text": "Харри, Крипос подтвердил совпадение маркера и почерка. Это те самые братья. Хаген сомневается, стоит ли оставлять тебя в деле из-за личной связи с Иваной.",
+      "unlockClueIds": [
+        "j_clue_brothers"
+      ],
+      "ignoreTimeoutMinutes": 75,
+      "ignorePenalty": {
+        "effects": {
+          "ellen": -4,
+          "stress": 4
+        },
+        "logText": "Харри не ответил Эллен по сводке Крипос."
+      },
+      "replies": [
+        {
+          "id": "r_j_el1",
+          "text": "Я доведу это дело до конца. Скинь мне все адреса по братьям.",
+          "followUpText": "Уже пересылаю. Только держи голову холодной.",
+          "effects": {
+            "ellen": 4,
+            "stress": 2
+          },
+          "logText": "Эллен передала Харри сводку Крипос по братьям."
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "j_n01_call",
+      "stageTitle": "Тихий дом",
+      "background": "bg_crime_alley",
+      "backgroundNight": "bg_crime_alley",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [
+        "j_clue_alibi"
+      ],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "chief_hagen",
+          "emotion": "normal",
+          "text": "Я могу отстранить тебя прямо сейчас, Холе. Бывший муж твоей женщины — прямой конфликт интересов."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "sad",
+          "text": "В тот день Ивана и Филипп остались со мной. Если бы они вернулись сюда на час раньше, здесь лежало бы три тела. Я не отойду в сторону."
+        }
+      ],
+      "choices": [
+        {
+          "id": "j_ch_follow_trail",
+          "text": "Проверить адреса, где братья появлялись после прошлых нападений",
+          "effects": {
+            "energy": -10,
+            "stress": 8
+          },
+          "nextNodeId": "j_n02_interrogation",
+          "waitMinutes": 90,
+          "logText": "Харри вышел на след братьев, убивших Андерса."
+        }
+      ]
+    },
+    {
+      "id": "j_n02_interrogation",
+      "stageTitle": "Допросная",
+      "background": "bg_interrogation",
+      "backgroundNight": null,
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": false,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "brother_elder",
+          "emotion": "normal",
+          "text": "«Он сам подписал себе приговор своими словами, инспектор. Мы просто восстановили справедливость»."
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "angry",
+          "text": "«Вы пришли убивать в дом, где живёт двенадцатилетний ребёнок. Не смей произносить это слово»."
+        }
+      ],
+      "choices": [
+        {
+          "id": "j_ch_close_clean",
+          "text": "Прижать его сводкой Крипос и закрыть дело без самосуда",
+          "bonusClueIds": [
+            "j_clue_brothers"
+          ],
+          "check": {
+            "stat": "stress",
+            "operator": "LTE",
+            "threshold": 75,
+            "hidden": false,
+            "allowInsightProc": false
+          },
+          "effects": {
+            "energy": -10,
+            "stress": 6
+          },
+          "nextNodeId": "j_n03_finale",
+          "failNodeId": "j_n03_finale",
+          "waitMinutes": 60,
+          "logText": "Харри довёл допрос до признания и передал братьев суду."
+        }
+      ]
+    },
+    {
+      "id": "j_n03_finale",
+      "stageTitle": "После шторма",
+      "background": "bg_ivana_home_night",
+      "backgroundNight": "bg_ivana_home_night",
+      "allowOvertimeEvening": true,
+      "isErrorBranch": false,
+      "isCaseSolved": true,
+      "isInsightEnding": false,
+      "addsClues": [],
+      "updatesClues": [],
+      "beats": [
+        {
+          "speakerId": "ivana",
+          "emotion": "sad",
+          "text": "Ивана стоит у окна, сжимая твою руку. Филипп уже спит в соседней комнате. «Это всё наконец закончилось, Харри?»"
+        },
+        {
+          "speakerId": "harry",
+          "emotion": "sad",
+          "text": "«Дело закрыто. Но этот день ещё долго будет возвращаться к нам во снах»."
+        }
+      ],
+      "choices": []
+    }
+  ],
+  "resolution": {
+    "solvedEffects": {
+      "reputation": 12,
+      "ivana": 10,
+      "stress": -10
+    },
+    "insightEffects": {
+      "reputation": 10,
+      "ivana": 8,
+      "stress": -6
+    },
+    "archiveSummary": "Дополнение «Справедливость» завершено: убийцы Андерса задержаны и предстали перед судом."
+  }
+}

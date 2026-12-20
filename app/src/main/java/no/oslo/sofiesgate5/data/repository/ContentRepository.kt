@@ -2,6 +2,7 @@ package no.oslo.sofiesgate5.data.repository
 
 import android.content.Context
 import kotlinx.serialization.json.Json
+import no.oslo.sofiesgate5.data.model.CampaignMode
 import no.oslo.sofiesgate5.data.model.CaseDefinition
 import no.oslo.sofiesgate5.data.model.DailyEventsPack
 import no.oslo.sofiesgate5.data.model.MessagesPoolPack
@@ -9,6 +10,7 @@ import no.oslo.sofiesgate5.data.model.PoolMessageDef
 import no.oslo.sofiesgate5.data.model.ThoughtDef
 import no.oslo.sofiesgate5.data.model.ThoughtsPack
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 data class LoadedContentBundle(
     val dailyEvents: DailyEventsPack,
@@ -24,39 +26,36 @@ class ContentRepository(private val context: Context) {
         coerceInputValues = true
     }
 
-    private val customRoot = File(context.filesDir, "custom_content").apply { mkdirs() }
-    private val customCasesDir = File(customRoot, "cases").apply { mkdirs() }
-    private val customEventsDir = File(customRoot, "events").apply { mkdirs() }
-    private val customMessagesDir = File(customRoot, "messages").apply { mkdirs() }
-    private val customThoughtsDir = File(customRoot, "thoughts").apply { mkdirs() }
+    private val cacheByMode = ConcurrentHashMap<CampaignMode, LoadedContentBundle>()
 
-    @Volatile
-    private var cached: LoadedContentBundle? = null
+    private fun customDir(mode: CampaignMode, sub: String): File =
+        File(File(context.filesDir, mode.customSubDir), sub).apply { mkdirs() }
 
-    fun getBundle(forceReload: Boolean = false): LoadedContentBundle {
+    fun getBundle(mode: CampaignMode = CampaignMode.MAIN, forceReload: Boolean = false): LoadedContentBundle {
         if (!forceReload) {
-            cached?.let { return it }
+            cacheByMode[mode]?.let { return it }
         }
-        val daily = loadDailyEvents()
-        val cases = loadCases()
-        val messages = loadPoolMessages()
-        val thoughts = loadThoughts()
-        return LoadedContentBundle(daily, cases, messages, thoughts).also { cached = it }
+        val daily = loadDailyEvents(mode)
+        val cases = loadCases(mode)
+        val messages = loadPoolMessages(mode)
+        val thoughts = loadThoughts(mode)
+        return LoadedContentBundle(daily, cases, messages, thoughts).also { cacheByMode[mode] = it }
     }
 
     fun invalidateCache() {
-        cached = null
+        cacheByMode.clear()
     }
 
-    fun findCaseById(caseId: String): CaseDefinition? =
-        getBundle().cases.firstOrNull { it.id == caseId }
+    fun findCaseById(caseId: String, mode: CampaignMode = CampaignMode.MAIN): CaseDefinition? =
+        getBundle(mode).cases.firstOrNull { it.id == caseId }
 
-    fun nextUnplayedCase(closedCaseIds: Set<String>): CaseDefinition? =
-        getBundle().cases.sortedBy { it.order }.firstOrNull { it.id !in closedCaseIds }
+    fun nextUnplayedCase(closedCaseIds: Set<String>, mode: CampaignMode = CampaignMode.MAIN): CaseDefinition? =
+        getBundle(mode).cases.sortedBy { it.order }.firstOrNull { it.id !in closedCaseIds }
 
-    private fun loadDailyEvents(): DailyEventsPack {
+    private fun loadDailyEvents(mode: CampaignMode): DailyEventsPack {
+        val assetPath = "${mode.assetPrefix}/daily_events.json"
         val rawBase = runCatching {
-            val raw = context.assets.open("content/daily_events.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val raw = context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
             json.decodeFromString<DailyEventsPack>(raw)
         }.getOrElse { DailyEventsPack() }
 
@@ -70,7 +69,7 @@ class ContentRepository(private val context: Context) {
             weeklyDomesticEvents = emptyList()
         )
 
-        val extraPacks = customEventsDir.listFiles { f -> f.extension.equals("json", true) }
+        val extraPacks = customDir(mode, "events").listFiles { f -> f.extension.equals("json", true) }
             .orEmpty()
             .mapNotNull { file ->
                 runCatching { json.decodeFromString<DailyEventsPack>(file.readText(Charsets.UTF_8)) }.getOrNull()
@@ -105,19 +104,20 @@ class ContentRepository(private val context: Context) {
         )
     }
 
-    private fun loadCases(): List<CaseDefinition> {
+    private fun loadCases(mode: CampaignMode): List<CaseDefinition> {
+        val assetDir = "${mode.assetPrefix}/cases"
         val assetCases = runCatching {
-            context.assets.list("content/cases").orEmpty()
+            context.assets.list(assetDir).orEmpty()
                 .filter { it.endsWith(".json", ignoreCase = true) }
                 .mapNotNull { fileName ->
                     runCatching {
-                        val raw = context.assets.open("content/cases/$fileName").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        val raw = context.assets.open("$assetDir/$fileName").bufferedReader(Charsets.UTF_8).use { it.readText() }
                         json.decodeFromString<CaseDefinition>(raw)
                     }.getOrNull()
                 }
         }.getOrDefault(emptyList())
 
-        val customCases = customCasesDir.listFiles { f -> f.extension.equals("json", true) }
+        val customCases = customDir(mode, "cases").listFiles { f -> f.extension.equals("json", true) }
             .orEmpty()
             .mapNotNull { file ->
                 runCatching { json.decodeFromString<CaseDefinition>(file.readText(Charsets.UTF_8)) }.getOrNull()
@@ -129,13 +129,14 @@ class ContentRepository(private val context: Context) {
             .sortedBy { it.order }
     }
 
-    private fun loadPoolMessages(): List<PoolMessageDef> {
+    private fun loadPoolMessages(mode: CampaignMode): List<PoolMessageDef> {
+        val assetPath = "${mode.assetPrefix}/messages_pool.json"
         val base = runCatching {
-            val raw = context.assets.open("content/messages_pool.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val raw = context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
             json.decodeFromString<MessagesPoolPack>(raw).messages.map { it.copy(isCustom = false) }
         }.getOrDefault(emptyList())
 
-        val custom = customMessagesDir.listFiles { f -> f.extension.equals("json", true) }
+        val custom = customDir(mode, "messages").listFiles { f -> f.extension.equals("json", true) }
             .orEmpty()
             .flatMap { file ->
                 runCatching {
@@ -147,13 +148,14 @@ class ContentRepository(private val context: Context) {
         return (custom + base).distinctBy { it.id }
     }
 
-    private fun loadThoughts(): List<ThoughtDef> {
+    private fun loadThoughts(mode: CampaignMode): List<ThoughtDef> {
+        val assetPath = "${mode.assetPrefix}/thoughts_pool.json"
         val base = runCatching {
-            val raw = context.assets.open("content/thoughts_pool.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val raw = context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
             json.decodeFromString<ThoughtsPack>(raw).thoughts.map { it.copy(isCustom = false) }
         }.getOrDefault(emptyList())
 
-        val custom = customThoughtsDir.listFiles { f -> f.extension.equals("json", true) }
+        val custom = customDir(mode, "thoughts").listFiles { f -> f.extension.equals("json", true) }
             .orEmpty()
             .flatMap { file ->
                 runCatching {

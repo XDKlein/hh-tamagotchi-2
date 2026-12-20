@@ -40,11 +40,16 @@ data class DailyActionDef(
     val category: String = "BASIC",
     val cooldownType: CooldownType = CooldownType.NONE,
     val cooldownHours: Int = 0,
+    val minHour: Int? = null,
+    val maxHour: Int? = null,
     val allowedSchedules: List<ScheduleRule> = emptyList(),
     val allowDuringWorkIfWorkLeave: Boolean = false,
     val blockedInStages: List<AlcoholStage> = emptyList(),
     val minRelations: Map<String, Int> = emptyMap(),
-    val microsceneIds: List<String> = emptyList()
+    val microsceneIds: List<String> = emptyList(),
+    val locationShort: String? = null,
+    val statusShort: String? = null,
+    val locationDurationMinutes: Int = 45
 )
 
 @Serializable
@@ -59,6 +64,8 @@ data class MicrosceneDef(
     val id: String,
     val background: String = "bg_apt_morning",
     val backgroundNight: String? = null,
+    val locationShort: String? = null,
+    val statusShort: String? = null,
     val beats: List<DialogueBeat> = emptyList(),
     val choices: List<MicrosceneChoiceDef> = emptyList()
 )
@@ -129,10 +136,8 @@ data class SpecialEventDef(
     val triggers: SpecialEventTriggers = SpecialEventTriggers(),
     val background: String = "bg_oslo_street",
     val backgroundNight: String? = null,
-    // Branching multi-node graph (preferred)
     val entryNodeId: String? = null,
     val nodes: List<SpecialEventNodeDef> = emptyList(),
-    // Legacy single-node fallback
     val beats: List<DialogueBeat> = emptyList(),
     val choices: List<SpecialEventChoiceDef> = emptyList()
 ) {
@@ -146,7 +151,7 @@ data class SpecialEventNodeDef(
     val stageTitle: String = "",
     val background: String? = null,
     val backgroundNight: String? = null,
-    val endingType: String? = null, // VICTORY, PARTIAL, DEFEAT, or null if non-terminal
+    val endingType: String? = null, // VICTORY, PARTIAL, DEFEAT
     val endingSummary: String = "",
     val endingEffects: StatEffects = StatEffects(),
     val grantsCaseBonus: Boolean = false,
@@ -160,6 +165,15 @@ data class SpecialEventNodeDef(
 
 @Serializable
 data class SpecialEventTriggers(
+    val eventCategory: String = "GENERAL", // IVANA_TIME, PHILIP_TIME, WORK_PROBLEM, INVESTIGATION, WEEKLY_DOMESTIC, DREAM
+    val triggerSource: String = "AUTONOMOUS", // AUTONOMOUS, SMS_LINKED, CASE_LINKED
+    val minHour: Int? = null,
+    val maxHour: Int? = null,
+    val maxPerDayInCategory: Int = 1,
+    val categoryCooldownHours: Int = 16,
+    val expiresAfterMinutes: Int? = null,
+    val requiresOvertime: Boolean = false,
+    val requiresDlcCompleted: String? = null,
     val allowedSchedules: List<ScheduleRule> = emptyList(),
     val alcoholStages: List<AlcoholStage> = listOf(AlcoholStage.SOBER, AlcoholStage.DRINKING),
     val maxIvanaRelation: Int? = null,
@@ -192,7 +206,26 @@ data class OutgoingSmsTemplateDef(
     val targetThreadId: String,
     val label: String,
     val outgoingText: String,
-    val replyText: String,
+    val replyText: String = "",
+    val kind: String = "ONESHOT", // ONESHOT, SWEET, CHECKIN
+    val oneTimeOnly: Boolean = true,
+    val cooldownHours: Int = 4,
+    val requiresActiveCase: Boolean = false,
+    val requiresCaseId: String? = null,
+    val requiresAlcoholStages: List<AlcoholStage> = emptyList(),
+    val minStress: Int? = null,
+    val maxStress: Int? = null,
+    val requiresWorkProblemContext: Boolean = false,
+    val morningReplyText: String? = null,
+    val workReplyText: String? = null,
+    val eveningReplyText: String? = null,
+    val nightReplyText: String? = null,
+    val sarcasticSpamReplyText: String? = null,
+    val workNoReplyChance: Double = 0.0,
+    val otherNoReplyChance: Double = 0.0,
+    val delayedReplyText: String? = null,
+    val delayedReplyMinMinutes: Int = 35,
+    val delayedReplyMaxMinutes: Int = 90,
     val effects: StatEffects = StatEffects(),
     val triggersEventId: String? = null,
     val eventDelayMinutes: Int = 0,
